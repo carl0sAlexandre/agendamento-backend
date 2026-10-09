@@ -1,0 +1,25 @@
+{
+    "name": "carlos-alexandre/agendamento-backend",
+    "description": "API REST da plataforma web de agendamento de serviços (TCC - UEG)",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Projeto\\": "app/",
+            "Routes\\": "routes/",
+            "core\\": "core/",
+            "Library\\": "library/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Carlos Alexandre da Cruz Santos"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo_pgsql": "*",
+        "lcobucci/jwt": "^5.0",
+        "lcobucci/clock": "^3.0",
+        "vlucas/phpdotenv": "^5.6"
+    }
+}
