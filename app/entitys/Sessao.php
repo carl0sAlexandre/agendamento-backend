@@ -52,4 +52,14 @@ class Sessao extends ConnectBd
         $stmt->execute(['token_hash' => self::hashToken($token)]);
         return $stmt->rowCount() > 0;
     }
+
+    /** Encerra as demais sessões do usuário (ex.: após trocar a senha) */
+    public function revogarOutras(int $usuarioId, string $tokenAtual): int
+    {
+        $stmt = $this->conexao()->prepare(
+            'UPDATE sessao SET revogado = TRUE WHERE usuario_id = :usuario AND token_hash <> :token_hash AND NOT revogado'
+        );
+        $stmt->execute(['usuario' => $usuarioId, 'token_hash' => self::hashToken($tokenAtual)]);
+        return $stmt->rowCount();
+    }
 }

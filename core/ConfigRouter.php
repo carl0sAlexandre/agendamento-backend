@@ -8,7 +8,13 @@ abstract class ConfigRouter
 {
     public $routes = [];
 
-    protected function addNewRoute($route, $method, $controller, $functionController, $middleware = null, $boAdm = false)
+    /**
+     * @param string $route              ex.: "Servicos", "Servicos/{id}", "Agendamentos/{id}/Status"
+     * @param bool|array $boAdm          true = só administrador; false = qualquer usuário autenticado;
+     *                                   array = perfis permitidos (ex.: ['prestador','administrador'])
+     * @param string|null $permissao     permissão exigida do profissional (o administrador sempre tem todas)
+     */
+    protected function addNewRoute($route, $method, $controller, $functionController, $middleware = null, $boAdm = false, $permissao = null)
     {
         $this->routes[] = [
             "route" => $route,
@@ -16,7 +22,8 @@ abstract class ConfigRouter
             "controller" => $controller,
             "functionController" => $functionController,
             "middleware" => $middleware,
-            "boAdm" => $boAdm
+            "boAdm" => $boAdm,
+            "permissao" => $permissao
         ];
     }
 
@@ -24,19 +31,18 @@ abstract class ConfigRouter
     {
         try {
             $path = parse_url($uri, PHP_URL_PATH) ?? '/';
-            $url = explode('/', $path);
-            $params = [];
+            $url = array_values(array_filter(explode('/', $path), fn($parte) => $parte !== ''));
             foreach ($this->routes as $route) {
-                $routeParts = explode('/', $route['route']);
-                if ($method != $route['method'] || ($url[1] ?? '') != $routeParts[0]) {
+                if ($method != $route['method']) {
                     continue;
                 }
-                if (isset($url[2]) && $url[2] !== '') {
-                    $params[] = $url[2];
+                $params = $this->match(explode('/', $route['route']), $url);
+                if ($params === null) {
+                    continue;
                 }
                 if ($route['middleware']) {
                     $middleware = new $route['middleware'];
-                    $isPermited = $middleware->verify($route['boAdm']);
+                    $isPermited = $middleware->verify($route['boAdm'], $route['permissao']);
                     if ($isPermited === 'forbidden') {
                         return $this->showResponse(Response::forbidden());
                     }
@@ -52,31 +58,45 @@ abstract class ConfigRouter
                     $requestBody = $_POST;
                 }
 
-                if ('GET' == $method && count($params)) {
-                    $response =  call_user_func_array([$controller, $route['functionController']], [current($params)],);
+                // GET recebe os parâmetros da rota e a query string; POST/PUT/DELETE recebem o corpo JSON
+                if ('GET' == $method) {
+                    $response =  call_user_func_array([$controller, $route['functionController']], [...$params, $_GET]);
                 }
-                if ('PUT' == $method) {
-                    $response =  call_user_func_array([$controller, $route['functionController']], [current($params), $requestBody]);
-                }
-                if ('POST' == $method) {
-                    $response =  call_user_func_array([$controller, $route['functionController']], [$requestBody]);
-                }
-                if ('DELETE' == $method && count($params)) {
-                    $response =  call_user_func_array([$controller, $route['functionController']], [current($params)]);
-                }
-                if ('GET' == $method && !count($params)) {
-                    $response =  call_user_func_array([$controller, $route['functionController']], [$requestBody]);
+                if ('PUT' == $method || 'POST' == $method || 'DELETE' == $method) {
+                    $response =  call_user_func_array([$controller, $route['functionController']], [...$params, $requestBody ?? []]);
                 }
                 return $this->showResponse($response ?? Response::notFound());
             }
             return $this->showResponse(Response::notFound());
         } catch (\Throwable $th) {
-            return $this->showResponse(Response::badRequest($th));
+            return $this->showResponse(Response::erro($th));
         }
+    }
+
+    /**
+     * Compara os segmentos da rota com os da URL. Segmentos "{nome}" capturam
+     * o valor. Retorna os valores capturados, ou null se a rota não casar.
+     */
+    private function match(array $routeParts, array $url): ?array
+    {
+        if (count($routeParts) !== count($url)) {
+            return null;
+        }
+        $params = [];
+        foreach ($routeParts as $i => $parte) {
+            if (preg_match('/^\{\w+\}$/', $parte)) {
+                $params[] = urldecode($url[$i]);
+                continue;
+            }
+            if ($parte !== $url[$i]) {
+                return null;
+            }
+        }
+        return $params;
     }
 
     private function showResponse($response)
     {
-        return print json_encode($response);
+        return print json_encode($response, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
     }
 }

@@ -6,6 +6,7 @@ use Dotenv\Dotenv;
 use Routes\Routes;
 
 Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
+date_default_timezone_set($_ENV['APP_TIMEZONE'] ?? 'America/Sao_Paulo');
 
 header('Content-Type: application/json; charset=utf-8');
 Cors::cors();

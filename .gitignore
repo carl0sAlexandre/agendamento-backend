@@ -6,3 +6,6 @@ config/env.php
 
 .DS_Store
 .vscode/
+
+# Fotos enviadas pelos usuários
+/public/uploads/

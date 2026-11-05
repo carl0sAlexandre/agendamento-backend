@@ -10,14 +10,26 @@ use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Constraint\StrictValidAt;
 use Projeto\entitys\Sessao;
+use Projeto\entitys\Usuario;
 use Projeto\token\Token;
 
 class Jwt
 {
+    public const PERMISSOES = ['agenda', 'confirmar', 'bloquear', 'contas', 'relatorios'];
+
+    /**
+     * Usuário autenticado na requisição atual, carregado do banco:
+     * id, nome, tipo, estabelecimento_id, permissoes
+     */
     public static $usuario = null;
     public static $token = null;
 
-    public function verify($admin = false)
+    /**
+     * @param bool|array $perfis   true = só administrador; false = qualquer perfil; array = perfis aceitos
+     * @param string|null $permissao permissão exigida do profissional (administrador tem todas)
+     * @return true|string true se permitido; 'unauthorized' ou 'forbidden' caso contrário
+     */
+    public function verify($perfis = false, $permissao = null)
     {
         $tokenString = $this->getBearerToken();
         if (!$tokenString) {
@@ -48,17 +60,44 @@ class Jwt
             return 'unauthorized';
         }
 
-        $claims = $token->claims();
+        // Perfil e permissões vêm do banco, não do token: uma alteração feita
+        // pelo administrador vale na próxima requisição
+        $contexto = (new Usuario())->contextoAcesso((int) $token->claims()->get('sub'));
+        if (!$contexto || !$contexto['ativo']) {
+            return 'unauthorized';
+        }
         self::$token = $tokenString;
-        self::$usuario = [
-            'id' => (int) $claims->get('sub'),
-            'tipo' => $claims->get('tipo'),
-        ];
+        self::$usuario = $contexto;
 
-        if ($admin && self::$usuario['tipo'] !== 'administrador') {
+        if ($perfis === false) {
+            return true;
+        }
+        $aceitos = $perfis === true ? ['administrador'] : (array) $perfis;
+        if (!in_array($contexto['tipo'], $aceitos, true)) {
+            return 'forbidden';
+        }
+        if ($contexto['tipo'] !== 'cliente' && !$contexto['estabelecimento_id']) {
+            return 'forbidden';
+        }
+        if ($permissao && $contexto['tipo'] === 'prestador' && !in_array($permissao, $contexto['permissoes'], true)) {
             return 'forbidden';
         }
         return true;
+    }
+
+    public static function id(): int
+    {
+        return (int) self::$usuario['id'];
+    }
+
+    public static function tipo(): string
+    {
+        return self::$usuario['tipo'];
+    }
+
+    public static function estabelecimentoId(): ?int
+    {
+        return self::$usuario['estabelecimento_id'] ? (int) self::$usuario['estabelecimento_id'] : null;
     }
 
     public function getAuthorizationHeader()
