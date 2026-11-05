@@ -12,7 +12,6 @@ class Estabelecimento extends execultarQuery
         abertura, fechamento, dias_funcionamento, intervalo_agenda_min, antecedencia_reserva_min,
         antecedencia_cancelamento_horas, confirmacao_automatica, permissoes_profissional, ativo, foto';
 
-    /** Campos que o administrador pode alterar em Configurações */
     public const EDITAVEIS = [
         'nome', 'categoria', 'descricao', 'telefone', 'endereco', 'cidade', 'abertura', 'fechamento',
         'dias_funcionamento', 'intervalo_agenda_min', 'antecedencia_reserva_min',
@@ -41,7 +40,6 @@ class Estabelecimento extends execultarQuery
         return $linha ? self::formatar($linha) : null;
     }
 
-    /** Lista pública para o cliente (RF06): busca por nome, categoria, descrição ou cidade */
     public function EstabelecimentosAtivos($busca = '', $categoria = '')
     {
         $sql = 'SELECT ' . self::COLUNAS . ' FROM estabelecimento WHERE ativo';
@@ -73,7 +71,6 @@ class Estabelecimento extends execultarQuery
         return $this->BuscarEstabelecimento($id);
     }
 
-    /** Troca a foto do estabelecimento e devolve o caminho da anterior */
     public function definirFoto($id, ?string $caminho): ?string
     {
         $stmt = $this->conexao()->prepare(
@@ -113,7 +110,6 @@ class Estabelecimento extends execultarQuery
         return $e;
     }
 
-    /** Ex.: "Seg a sáb, 09:00–19:00" */
     public static function descreverFuncionamento(array $dias, string $abertura, string $fechamento): string
     {
         $nomes = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

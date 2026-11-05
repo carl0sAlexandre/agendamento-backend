@@ -25,7 +25,6 @@ class LoginModel extends Usuario
         return $this->emitirSessao((int) $result['id']);
     }
 
-    /** Gera token e sessão para o usuário (login e cadastro) e registra o acesso */
     public function emitirSessao(int $usuarioId)
     {
         $contexto = $this->contextoAcesso($usuarioId);

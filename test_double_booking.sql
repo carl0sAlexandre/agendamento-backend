@@ -1,13 +1,3 @@
--- =====================================================================
--- TESTE DA CONSTRAINT ANTI-DOUBLE-BOOKING (RF10)
--- Este script cria dados mínimos, tenta seis cenários e, no final,
--- remove tudo o que criou (pode ser rodado quantas vezes quiser). Rode com:
---   psql -h localhost -U postgres -d agendamento_db -f test_double_booking.sql
--- Cada bloco mostra no terminal se o INSERT passou (esperado) ou foi
--- bloqueado (esperado também, quando é o cenário de conflito).
--- Requer schema.sql + migrations/002_modulos.sql.
--- =====================================================================
-
 \echo '--- Preparando dados de teste (1 estabelecimento, 1 prestador, 1 cliente, 1 serviço) ---'
 
 INSERT INTO estabelecimento (nome, categoria)

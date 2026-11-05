@@ -10,7 +10,6 @@ use Projeto\entitys\Bloqueio;
 use Projeto\entitys\LogAcesso;
 use Projeto\middleware\Jwt;
 
-/** Bloqueio manual de dias ou intervalos na agenda do profissional (RF08) */
 class BloqueioModel extends Bloqueio
 {
     public function listarBloqueios()
@@ -18,10 +17,6 @@ class BloqueioModel extends Bloqueio
         return $this->BloqueiosDoProfissional(Jwt::id(), (new DateTimeImmutable('today'))->format('Y-m-d'));
     }
 
-    /**
-     * Agendamentos que já existem no período não são cancelados: a resposta
-     * informa quantos são para o profissional decidir o que fazer com eles.
-     */
     public function novoBloqueio($params)
     {
         $tipo = Validacao::opcao($params['tipo'] ?? 'dia', ['dia', 'intervalo'], 'Tipo de bloqueio');

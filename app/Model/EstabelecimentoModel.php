@@ -15,14 +15,12 @@ class EstabelecimentoModel extends Estabelecimento
 {
     public const CATEGORIAS = ['Barbearia', 'Salão de beleza', 'Clínica de estética', 'Oficina', 'Pet shop', 'Outro'];
 
-    /** Busca de prestadores pelo cliente (RF06) */
     public function explorar($query)
     {
         $lista = $this->EstabelecimentosAtivos(trim((string) ($query['busca'] ?? '')), trim((string) ($query['categoria'] ?? '')));
         return array_map([self::class, 'publico'], $lista);
     }
 
-    /** Página do estabelecimento: serviços ativos e profissionais que os atendem */
     public function detalhePublico($id)
     {
         $estabelecimento = $this->BuscarEstabelecimento($id);
@@ -61,7 +59,6 @@ class EstabelecimentoModel extends Estabelecimento
         return $estabelecimento;
     }
 
-    /** Foto do estabelecimento (exibida na busca e na página pública) */
     public function enviarFoto()
     {
         $caminho = TratamentoImagem::salvarFoto('foto', 'estabelecimentos');
@@ -100,10 +97,6 @@ class EstabelecimentoModel extends Estabelecimento
         return $this->permissoes();
     }
 
-    /**
-     * Valida os campos editáveis. $atual completa o que não foi enviado
-     * para comparar abertura e fechamento.
-     */
     public static function validar(array $params, ?array $atual = null): array
     {
         $campos = array_intersect_key($params, array_flip(self::EDITAVEIS));
@@ -151,7 +144,6 @@ class EstabelecimentoModel extends Estabelecimento
         return $campos;
     }
 
-    /** Dados visíveis ao cliente (sem permissões internas) */
     public static function publico(array $e): array
     {
         return array_intersect_key($e, array_flip([

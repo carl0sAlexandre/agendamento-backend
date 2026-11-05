@@ -10,13 +10,8 @@ use Projeto\entitys\LogAcesso;
 use Projeto\entitys\Notificacao;
 use Projeto\middleware\Jwt;
 
-/**
- * Regras de agendamento compartilhadas pelas áreas do cliente,
- * do profissional e do administrador.
- */
 class AgendamentoBaseModel extends DisponibilidadeModel
 {
-    /** Transições de status permitidas */
     protected const TRANSICOES = [
         'pendente' => ['confirmado', 'cancelado'],
         'confirmado' => ['confirmado', 'concluido', 'no_show', 'cancelado'],
@@ -25,10 +20,6 @@ class AgendamentoBaseModel extends DisponibilidadeModel
         'no_show' => [],
     ];
 
-    /**
-     * Cria o agendamento depois de validar o horário. Sem profissional
-     * escolhido ("sem preferência"), usa o primeiro livre no horário.
-     */
     protected function agendar(array $params, array $cliente, bool $aplicarAntecedencia, ?int $estabelecimentoId = null): array
     {
         Validacao::obrigatorios($params, ['servico_id' => 'Serviço', 'data' => 'Data', 'horario_inicio' => 'Horário']);
@@ -80,7 +71,6 @@ class AgendamentoBaseModel extends DisponibilidadeModel
         throw HttpException::conflito('Nenhum profissional livre neste horário. Escolha outro horário.');
     }
 
-    /** Muda data/horário (e opcionalmente o profissional) revalidando a disponibilidade */
     protected function remarcar(array $agendamento, array $params, bool $aplicarAntecedencia): array
     {
         Validacao::obrigatorios($params, ['data' => 'Data', 'horario_inicio' => 'Horário']);
@@ -123,7 +113,6 @@ class AgendamentoBaseModel extends DisponibilidadeModel
         return $atualizado;
     }
 
-    /** RF07: cliente e profissional só alteram até X horas antes do início */
     protected function podeAlterar(array $agendamento, ?int $antecedenciaHoras = null): bool
     {
         if (!in_array($agendamento['status'], self::ATIVOS, true)) {
@@ -166,7 +155,6 @@ class AgendamentoBaseModel extends DisponibilidadeModel
         (new LogAcesso())->registrar(Jwt::id(), $acao, $detalhe, $estabelecimentoId ?? Jwt::estabelecimentoId());
     }
 
-    /** "Corte + barba • 22/10 às 15:20" */
     protected function descricaoCurta(array $a): string
     {
         return "{$a['servico']} • " . $this->dataHora($a);
@@ -177,10 +165,6 @@ class AgendamentoBaseModel extends DisponibilidadeModel
         return (new DateTimeImmutable($a['data']))->format('d/m') . ' às ' . substr($a['horario_inicio'], 0, 5);
     }
 
-    /**
-     * Formato devolvido às telas. Observações técnicas (dado potencialmente
-     * sensível) só aparecem para profissional e administrador.
-     */
     protected function formatar(array $a, bool $comObservacoes = false): array
     {
         $saida = [
@@ -211,7 +195,6 @@ class AgendamentoBaseModel extends DisponibilidadeModel
         return $saida;
     }
 
-    /** Converte "a,b" ou ['a','b'] em lista de status válidos */
     protected function filtroStatus($valor): array
     {
         $lista = is_array($valor) ? $valor : array_filter(explode(',', (string) $valor));

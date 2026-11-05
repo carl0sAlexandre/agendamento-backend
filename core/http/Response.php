@@ -2,7 +2,6 @@
 
 namespace core\http;
 
-
 class Response
 {
     public static function ok(array $data = []): array
@@ -53,10 +52,6 @@ class Response
         ];
     }
 
-    /**
-     * Converte qualquer erro em resposta. Erros de banco não expõem o SQL:
-     * a trava anti-double-booking (23P01) e unicidade (23505) viram 409.
-     */
     public static function erro(\Throwable $th): array
     {
         if ($th instanceof HttpException) {

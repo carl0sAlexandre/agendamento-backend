@@ -5,7 +5,6 @@ namespace Projeto\entitys;
 use core\execultarQuery;
 use PDO;
 
-/** Bloqueios de agenda do profissional (RF08) */
 class Bloqueio extends execultarQuery
 {
     public function BloqueiosDoProfissional($prestadorId, $aPartirDe = null)
@@ -21,7 +20,6 @@ class Bloqueio extends execultarQuery
         return array_map([self::class, 'formatar'], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    /** Bloqueios de vários profissionais que tocam o intervalo de datas */
     public function BloqueiosNoPeriodo(array $prestadorIds, $dataInicio, $dataFim)
     {
         if (!$prestadorIds) {

@@ -17,18 +17,9 @@ class Jwt
 {
     public const PERMISSOES = ['agenda', 'confirmar', 'bloquear', 'contas', 'relatorios'];
 
-    /**
-     * Usuário autenticado na requisição atual, carregado do banco:
-     * id, nome, tipo, estabelecimento_id, permissoes
-     */
     public static $usuario = null;
     public static $token = null;
 
-    /**
-     * @param bool|array $perfis   true = só administrador; false = qualquer perfil; array = perfis aceitos
-     * @param string|null $permissao permissão exigida do profissional (administrador tem todas)
-     * @return true|string true se permitido; 'unauthorized' ou 'forbidden' caso contrário
-     */
     public function verify($perfis = false, $permissao = null)
     {
         $tokenString = $this->getBearerToken();
@@ -60,8 +51,6 @@ class Jwt
             return 'unauthorized';
         }
 
-        // Perfil e permissões vêm do banco, não do token: uma alteração feita
-        // pelo administrador vale na próxima requisição
         $contexto = (new Usuario())->contextoAcesso((int) $token->claims()->get('sub'));
         if (!$contexto || !$contexto['ativo']) {
             return 'unauthorized';

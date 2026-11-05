@@ -20,11 +20,6 @@ use Projeto\Controller\ServicoController;
 use Projeto\Controller\UsuariosController;
 use Projeto\middleware\Jwt;
 
-/**
- * 6º parâmetro (perfis): false = qualquer usuário logado; true = só administrador;
- * array = perfis aceitos. 7º parâmetro: permissão exigida do profissional
- * (agenda, confirmar, bloquear, contas, relatorios) — o administrador tem todas.
- */
 class Routes extends ConfigRouter
 {
    private const CLIENTE = ['cliente'];
@@ -34,12 +29,10 @@ class Routes extends ConfigRouter
 
    public function __construct()
    {
-      // Acesso (públicas)
       $this->addNewRoute("Login","POST",LoginController::class,'login',null,false);
       $this->addNewRoute("Cadastro","POST",CadastroController::class,'cliente',null,false);
       $this->addNewRoute("CadastroNegocio","POST",CadastroController::class,'negocio',null,false);
 
-      // Conta do usuário logado (todos os perfis)
       $this->addNewRoute("Logout","POST",LoginController::class,'logout',Jwt::class,false);
       $this->addNewRoute("Me","GET",LoginController::class,'me',Jwt::class,false);
       $this->addNewRoute("Perfil","PUT",PerfilController::class,'atualizar',Jwt::class,false);
@@ -52,20 +45,17 @@ class Routes extends ConfigRouter
       $this->addNewRoute("NotificacoesLidas","PUT",NotificacaoController::class,'lerTodas',Jwt::class,false);
       $this->addNewRoute("Notificacoes/{id}/Lida","PUT",NotificacaoController::class,'lerUma',Jwt::class,false);
 
-      // Busca e disponibilidade (qualquer perfil logado)
       $this->addNewRoute("Estabelecimentos","GET",EstabelecimentoController::class,'index',Jwt::class,false);
       $this->addNewRoute("Estabelecimentos/{id}","GET",EstabelecimentoController::class,'show',Jwt::class,false);
       $this->addNewRoute("Disponibilidade","GET",DisponibilidadeController::class,'horarios',Jwt::class,false);
       $this->addNewRoute("DisponibilidadeDias","GET",DisponibilidadeController::class,'dias',Jwt::class,false);
 
-      // Área do cliente
       $this->addNewRoute("MeusAgendamentos","GET",MeusAgendamentosController::class,'index',Jwt::class,self::CLIENTE);
       $this->addNewRoute("MeusAgendamentos","POST",MeusAgendamentosController::class,'store',Jwt::class,self::CLIENTE);
       $this->addNewRoute("MeusAgendamentos/{id}","GET",MeusAgendamentosController::class,'show',Jwt::class,self::CLIENTE);
       $this->addNewRoute("MeusAgendamentos/{id}/Reagendar","PUT",MeusAgendamentosController::class,'reagendar',Jwt::class,self::CLIENTE);
       $this->addNewRoute("MeusAgendamentos/{id}/Cancelar","PUT",MeusAgendamentosController::class,'cancelar',Jwt::class,self::CLIENTE);
 
-      // Área do profissional
       $this->addNewRoute("Atendimentos","GET",AtendimentoController::class,'index',Jwt::class,self::PROFISSIONAL,'agenda');
       $this->addNewRoute("Atendimentos/{id}","GET",AtendimentoController::class,'show',Jwt::class,self::PROFISSIONAL,'agenda');
       $this->addNewRoute("Atendimentos/{id}/Status","PUT",AtendimentoController::class,'status',Jwt::class,self::PROFISSIONAL,'confirmar');
@@ -78,7 +68,6 @@ class Routes extends ConfigRouter
       $this->addNewRoute("MinhaEscala","GET",EscalaController::class,'minha',Jwt::class,self::PROFISSIONAL);
       $this->addNewRoute("MinhaEscala","PUT",EscalaController::class,'definirMinha',Jwt::class,self::PROFISSIONAL);
 
-      // Área do administrador
       $this->addNewRoute("Painel","GET",RelatorioController::class,'painel',Jwt::class,self::ADMIN);
       $this->addNewRoute("Agendamentos","GET",AgendamentoController::class,'index',Jwt::class,self::ADMIN);
       $this->addNewRoute("Agendamentos","POST",AgendamentoController::class,'store',Jwt::class,self::ADMIN);
@@ -102,7 +91,6 @@ class Routes extends ConfigRouter
       $this->addNewRoute("Permissoes","PUT",EstabelecimentoController::class,'salvarPermissoesProfissional',Jwt::class,self::ADMIN);
       $this->addNewRoute("Auditoria","GET",AuditoriaController::class,'index',Jwt::class,self::ADMIN);
 
-      // Equipe com permissão concedida pelo administrador
       $this->addNewRoute("Relatorios","GET",RelatorioController::class,'relatorio',Jwt::class,self::EQUIPE,'relatorios');
       $this->addNewRoute("Usuarios","GET",UsuariosController::class,'index',Jwt::class,self::EQUIPE,'contas');
    }

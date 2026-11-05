@@ -5,7 +5,6 @@ namespace Projeto\Model;
 use Projeto\entitys\Usuario;
 use Projeto\middleware\Jwt;
 
-/** Tela Usuários: quem tem acesso aos dados do estabelecimento */
 class UsuariosModel extends Usuario
 {
     private const PERFIS = ['administrador' => 'Administrador', 'prestador' => 'Profissional', 'cliente' => 'Cliente'];

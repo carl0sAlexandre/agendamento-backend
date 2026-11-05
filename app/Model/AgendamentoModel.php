@@ -6,7 +6,6 @@ use core\http\HttpException;
 use core\Validacao;
 use Projeto\middleware\Jwt;
 
-/** Área do administrador: todos os agendamentos do estabelecimento */
 class AgendamentoModel extends AgendamentoBaseModel
 {
     public function listarAgendamentos($query)
@@ -34,11 +33,6 @@ class AgendamentoModel extends AgendamentoBaseModel
         return $this->formatar($this->carregarDoEstabelecimento($id), true);
     }
 
-    /**
-     * Agendamento registrado pelo balcão ou telefone: o cliente pode não ter
-     * conta, então basta o nome (e o telefone, se houver). A antecedência
-     * mínima de reserva vale só para o cliente.
-     */
     public function novoAgendamento($params)
     {
         Validacao::obrigatorios($params, ['cliente_nome' => 'Cliente']);

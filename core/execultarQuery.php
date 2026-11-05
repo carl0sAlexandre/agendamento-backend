@@ -9,10 +9,6 @@ class execultarQuery extends ConnectBd
     {
         $dados = $this->conexao()->query($query);
         $result = $dados->fetch(PDO::FETCH_ASSOC);
-        // if($result == ""){
-        //     $linhas =$dados->rowCount();
-        //     return $linhas;
-        // }
         return $result;
     }
 }

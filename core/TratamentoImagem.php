@@ -4,15 +4,6 @@ namespace core;
 
 use core\http\HttpException;
 
-/**
- * Upload de fotos. Toda imagem é validada e recodificada em WebP:
- * - só JPEG, PNG ou WebP de verdade (conteúdo conferido, não a extensão);
- * - até 2 MB e no máximo 8000×8000 px antes de processar;
- * - redimensionada para caber em 800×800 px;
- * - a recodificação descarta metadados (EXIF com GPS é dado pessoal — LGPD)
- *   e qualquer conteúdo escondido no arquivo.
- * O nome do arquivo é aleatório: nada do nome original é usado.
- */
 class TratamentoImagem
 {
     public const TAMANHO_MAXIMO = 2 * 1024 * 1024;
@@ -25,10 +16,6 @@ class TratamentoImagem
         return count($file) > 0;
     }
 
-    /**
-     * Salva a imagem enviada no campo $campo em public/uploads/$pasta
-     * e devolve o caminho público (ex.: /uploads/usuarios/ab12.webp).
-     */
     public static function salvarFoto(string $campo, string $pasta): string
     {
         $arquivo = $_FILES[$campo] ?? null;
@@ -80,7 +67,6 @@ class TratamentoImagem
         return "/uploads/{$pasta}/{$nome}";
     }
 
-    /** Apaga um arquivo salvo por salvarFoto (ignora caminhos fora de public/uploads) */
     public static function removerFoto(?string $caminho): void
     {
         if (!$caminho || !preg_match('#^/uploads/[a-z]+/[a-f0-9]{32}\.webp$#', $caminho)) {

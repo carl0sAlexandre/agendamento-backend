@@ -7,10 +7,8 @@ use DateTimeImmutable;
 use Projeto\entitys\LogAcesso;
 use Projeto\middleware\Jwt;
 
-/** Auditoria de acessos (RF14): consulta somente leitura dos registros */
 class AuditoriaModel extends LogAcesso
 {
-    /** acao => [categoria, subcategoria] */
     private const CATEGORIAS = [
         'login_sucesso' => ['Autenticação', 'Login'],
         'login_falha' => ['Autenticação', 'Falha de login'],

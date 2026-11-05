@@ -1,23 +1,9 @@
--- =====================================================================
--- Migração 002 — módulos de estabelecimento, serviços, escala,
--- bloqueios, agendamentos, notificações e auditoria.
--- Aplica-se sobre o schema.sql original e preserva os dados existentes.
---   psql -h localhost -U postgres -d agendamento_db -f migrations/002_modulos.sql
--- =====================================================================
 BEGIN;
 
--- Busca sem acentos e sem diferenciar maiúsculas (RF06), sem depender
--- da extensão unaccent
 CREATE OR REPLACE FUNCTION unaccent_lower(texto TEXT) RETURNS TEXT AS $$
     SELECT translate(lower(texto), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc')
 $$ LANGUAGE sql IMMUTABLE;
 
--- ---------------------------------------------------------------------
--- ESTABELECIMENTO — o negócio do microempreendedor. O administrador é o
--- dono (controlador dos dados, LGPD art. 5º) e os profissionais
--- (prestador) pertencem a ele. Guarda também as regras de agendamento
--- configuráveis pelo prestador (RF07).
--- ---------------------------------------------------------------------
 CREATE TABLE estabelecimento (
     id                              BIGSERIAL PRIMARY KEY,
     administrador_id                BIGINT REFERENCES usuario(id) ON DELETE SET NULL,
@@ -29,7 +15,7 @@ CREATE TABLE estabelecimento (
     cidade                          VARCHAR(100) NOT NULL DEFAULT 'Acreúna — GO',
     abertura                        TIME NOT NULL DEFAULT '09:00',
     fechamento                      TIME NOT NULL DEFAULT '18:00',
-    dias_funcionamento              SMALLINT[] NOT NULL DEFAULT '{1,2,3,4,5,6}', -- 0=domingo ... 6=sábado
+    dias_funcionamento              SMALLINT[] NOT NULL DEFAULT '{1,2,3,4,5,6}',
     intervalo_agenda_min            INTEGER NOT NULL DEFAULT 30 CHECK (intervalo_agenda_min BETWEEN 5 AND 240),
     antecedencia_reserva_min        INTEGER NOT NULL DEFAULT 60 CHECK (antecedencia_reserva_min >= 0),
     antecedencia_cancelamento_horas INTEGER NOT NULL DEFAULT 2 CHECK (antecedencia_cancelamento_horas >= 0),
@@ -41,21 +27,16 @@ CREATE TABLE estabelecimento (
     CHECK (fechamento > abertura)
 );
 
--- Um administrador gerencia um único estabelecimento
 CREATE UNIQUE INDEX uq_estabelecimento_admin ON estabelecimento (administrador_id) WHERE administrador_id IS NOT NULL;
 
 CREATE TRIGGER estabelecimento_atualiza_ts
     BEFORE UPDATE ON estabelecimento
     FOR EACH ROW EXECUTE FUNCTION trg_atualiza_timestamp();
 
--- ---------------------------------------------------------------------
--- PRESTADOR passa a pertencer a um estabelecimento
--- ---------------------------------------------------------------------
 ALTER TABLE prestador
     ADD COLUMN estabelecimento_id BIGINT REFERENCES estabelecimento(id) ON DELETE CASCADE,
     ADD COLUMN convite_pendente   BOOLEAN NOT NULL DEFAULT FALSE;
 
--- Prestadores já cadastrados recebem um estabelecimento próprio
 DO $$
 DECLARE p RECORD; novo_id BIGINT;
 BEGIN
@@ -73,10 +54,6 @@ END $$;
 ALTER TABLE prestador ALTER COLUMN estabelecimento_id SET NOT NULL;
 CREATE INDEX idx_prestador_estabelecimento ON prestador (estabelecimento_id);
 
--- ---------------------------------------------------------------------
--- SERVICO pertence ao estabelecimento e pode ser atendido por vários
--- profissionais (N:N em servico_prestador)
--- ---------------------------------------------------------------------
 ALTER TABLE servico
     ADD COLUMN estabelecimento_id BIGINT REFERENCES estabelecimento(id) ON DELETE CASCADE,
     ADD COLUMN descricao          TEXT;
@@ -99,11 +76,6 @@ SELECT id, prestador_id FROM servico;
 
 ALTER TABLE servico DROP COLUMN prestador_id;
 
--- ---------------------------------------------------------------------
--- ESCALA fica só com a jornada semanal (RF04). Bloqueios pontuais vão
--- para a tabela bloqueio. Uma jornada não pode sobrepor outra do mesmo
--- profissional no mesmo dia da semana.
--- ---------------------------------------------------------------------
 DELETE FROM escala WHERE dia_semana IS NULL;
 ALTER TABLE escala DROP COLUMN data_especifica;
 ALTER TABLE escala DROP COLUMN tipo;
@@ -116,10 +88,6 @@ ALTER TABLE escala
         tsrange('2000-01-01'::date + hora_inicio, '2000-01-01'::date + hora_fim) WITH &&
     );
 
--- ---------------------------------------------------------------------
--- BLOQUEIO (RF08) — dia inteiro (sem horas) ou intervalo diário entre
--- data_inicio e data_fim
--- ---------------------------------------------------------------------
 CREATE TABLE bloqueio (
     id           BIGSERIAL PRIMARY KEY,
     prestador_id BIGINT NOT NULL REFERENCES prestador(usuario_id) ON DELETE CASCADE,
@@ -134,19 +102,12 @@ CREATE TABLE bloqueio (
 );
 CREATE INDEX idx_bloqueio_prestador ON bloqueio (prestador_id, data_inicio, data_fim);
 
--- ---------------------------------------------------------------------
--- CLIENTE — consentimento específico para observações técnicas que
--- podem conter dado sensível (LGPD art. 11, I; seção 3.5 do TCC)
--- ---------------------------------------------------------------------
 ALTER TABLE cliente ADD COLUMN consentimento_sensivel_em TIMESTAMPTZ;
 
--- ---------------------------------------------------------------------
--- AGENDAMENTO
--- ---------------------------------------------------------------------
 ALTER TABLE agendamento
     ADD COLUMN estabelecimento_id         BIGINT REFERENCES estabelecimento(id),
     ADD COLUMN valor                      NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (valor >= 0),
-    ADD COLUMN cliente_nome               VARCHAR(150),  -- cliente sem conta (marcado no balcão/telefone)
+    ADD COLUMN cliente_nome               VARCHAR(150),
     ADD COLUMN cliente_telefone           VARCHAR(20),
     ADD COLUMN presenca_confirmada        BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN observacoes_registradas_em TIMESTAMPTZ,
@@ -166,7 +127,6 @@ ALTER TABLE agendamento
     ADD CONSTRAINT agendamento_status_check
     CHECK (status IN ('pendente','confirmado','cancelado','concluido','no_show'));
 
--- RF10: a trava anti-double-booking passa a considerar também os pendentes
 ALTER TABLE agendamento DROP CONSTRAINT no_double_booking;
 ALTER TABLE agendamento
     ADD CONSTRAINT no_double_booking
@@ -178,9 +138,6 @@ ALTER TABLE agendamento
 
 CREATE INDEX idx_agendamento_estabelecimento ON agendamento (estabelecimento_id, data);
 
--- ---------------------------------------------------------------------
--- NOTIFICACAO (RF05) — central de notificações do cliente
--- ---------------------------------------------------------------------
 CREATE TABLE notificacao (
     id             BIGSERIAL PRIMARY KEY,
     usuario_id     BIGINT NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
@@ -193,9 +150,6 @@ CREATE TABLE notificacao (
 );
 CREATE INDEX idx_notificacao_usuario ON notificacao (usuario_id, criado_em DESC);
 
--- ---------------------------------------------------------------------
--- LOG_ACESSO (RF14) — vinculado ao estabelecimento para a auditoria
--- ---------------------------------------------------------------------
 ALTER TABLE log_acesso
     ADD COLUMN estabelecimento_id BIGINT REFERENCES estabelecimento(id) ON DELETE SET NULL;
 CREATE INDEX idx_log_acesso_estabelecimento ON log_acesso (estabelecimento_id, criado_em DESC);

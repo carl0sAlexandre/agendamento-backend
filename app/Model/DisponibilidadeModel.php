@@ -12,20 +12,10 @@ use Projeto\entitys\Estabelecimento;
 use Projeto\entitys\Profissional;
 use Projeto\entitys\Servico;
 
-/**
- * Cálculo de horários livres (RF01) e validação de um horário antes de
- * gravar. Um horário é livre quando está dentro da jornada do profissional,
- * fora de bloqueios, sem sobrepor outro agendamento ativo e respeitando a
- * antecedência mínima. A constraint do banco continua sendo a garantia
- * final contra double booking (RF10).
- */
 class DisponibilidadeModel extends Agendamento
 {
     public const DIAS_MAXIMOS = 90;
 
-    /**
-     * @return array{0: array, 1: array, 2: int[]} [serviço, estabelecimento, ids dos profissionais candidatos]
-     */
     protected function contextoServico($servicoId, $prestadorId = null, bool $exigirAtivo = true): array
     {
         $servico = (new Servico())->BuscarServico($servicoId);
@@ -47,10 +37,6 @@ class DisponibilidadeModel extends Agendamento
         return [$servico, $estabelecimento, $candidatos];
     }
 
-    /**
-     * Horários livres na data, com os profissionais disponíveis em cada um
-     * ("sem preferência" = qualquer um da lista).
-     */
     public function horariosLivres($servicoId, $data, $prestadorId = null, $ignorarId = null, bool $aplicarAntecedencia = true): array
     {
         Validacao::data($data);
@@ -93,7 +79,6 @@ class DisponibilidadeModel extends Agendamento
         return $resultado;
     }
 
-    /** Próximos dias com pelo menos um horário livre (para as abas de data da tela) */
     public function diasDisponiveis($servicoId, $prestadorId = null, int $dias = 14): array
     {
         $dias = max(1, min($dias, self::DIAS_MAXIMOS));
@@ -109,10 +94,6 @@ class DisponibilidadeModel extends Agendamento
         return $resultado;
     }
 
-    /**
-     * Confere um horário escolhido e devolve o horário de término.
-     * Lança 422 (fora da jornada, passado) ou 409 (bloqueio, ocupado).
-     */
     protected function validarHorario(array $servico, array $estabelecimento, int $prestadorId, string $data, string $inicio, $ignorarId, bool $aplicarAntecedencia): string
     {
         $inicioMin = Validacao::minutos($inicio);
@@ -150,10 +131,6 @@ class DisponibilidadeModel extends Agendamento
         return Validacao::horaDeMinutos($fimMin);
     }
 
-    /**
-     * Primeiro minuto do dia que pode ser reservado: null se a data já
-     * passou ou passa do limite; -1 se o dia inteiro está liberado.
-     */
     protected function inicioMinimo(string $data, array $estabelecimento, bool $aplicarAntecedencia): ?int
     {
         $agora = new DateTimeImmutable();

@@ -5,10 +5,8 @@ namespace Projeto\entitys;
 use core\execultarQuery;
 use PDO;
 
-/** Jornada semanal dos profissionais (RF04) */
 class Escala extends execultarQuery
 {
-    /** @param int[] $prestadorIds */
     public function EscalasDosProfissionais(array $prestadorIds, $diaSemana = null)
     {
         if (!$prestadorIds) {
@@ -26,7 +24,6 @@ class Escala extends execultarQuery
         return array_map([self::class, 'formatar'], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    /** Substitui toda a jornada semanal do profissional */
     public function substituirEscala($prestadorId, array $jornadas)
     {
         $this->transacao(function (PDO $pdo) use ($prestadorId, $jornadas) {

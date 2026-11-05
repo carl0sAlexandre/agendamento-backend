@@ -12,13 +12,8 @@ use Projeto\entitys\LogAcesso;
 use Projeto\entitys\Profissional;
 use Projeto\middleware\Jwt;
 
-/** Escala de trabalho (RF04): jornada semanal de cada profissional */
 class EscalaModel extends Escala
 {
-    /**
-     * Grade da semana (segunda a domingo) com a jornada de cada profissional,
-     * os bloqueios do dia e os agendamentos em conflito com a escala.
-     */
     public function escalaSemanal($query)
     {
         $referencia = new DateTimeImmutable(!empty($query['semana']) ? Validacao::data($query['semana'], 'Semana') : 'today');
@@ -87,7 +82,6 @@ class EscalaModel extends Escala
         return $escala;
     }
 
-    /** @return array lista de ['dia_semana','hora_inicio','hora_fim'] sem sobreposição */
     private function validarJornadas($params): array
     {
         if (!isset($params['jornadas']) || !is_array($params['jornadas'])) {
@@ -114,7 +108,6 @@ class EscalaModel extends Escala
         return $jornadas;
     }
 
-    /** Agendamentos ativos da semana fora da jornada ou dentro de um bloqueio */
     private function conflitos(array $dias, array $escalas, array $bloqueios): array
     {
         $agendamentos = (new Agendamento())->AgendamentosFiltrados([

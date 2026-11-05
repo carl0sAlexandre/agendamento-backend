@@ -4,13 +4,8 @@ namespace core;
 
 use core\http\HttpException;
 
-/**
- * Validações de entrada compartilhadas pelos models.
- * Todas lançam HttpException 422 com mensagem legível para a tela.
- */
 class Validacao
 {
-    /** @param array $campos ['campo' => 'Rótulo'] */
     public static function obrigatorios($params, array $campos): void
     {
         $faltando = [];
@@ -88,14 +83,12 @@ class Validacao
         return $valor;
     }
 
-    /** Converte "HH:MM" em minutos desde 00:00 */
     public static function minutos(string $hora): int
     {
         [$h, $m] = array_map('intval', explode(':', substr($hora, 0, 5)));
         return $h * 60 + $m;
     }
 
-    /** Converte minutos desde 00:00 em "HH:MM" */
     public static function horaDeMinutos(int $minutos): string
     {
         return sprintf('%02d:%02d', intdiv($minutos, 60), $minutos % 60);

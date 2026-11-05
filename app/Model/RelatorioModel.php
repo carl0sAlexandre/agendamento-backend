@@ -9,7 +9,6 @@ use Projeto\entitys\Agendamento;
 use Projeto\entitys\Relatorio;
 use Projeto\middleware\Jwt;
 
-/** Painel do dia e relatórios gerenciais (RF09) */
 class RelatorioModel extends Relatorio
 {
     public function painelDoDia($query)
@@ -43,10 +42,6 @@ class RelatorioModel extends Relatorio
         ];
     }
 
-    /**
-     * periodo=mes (do dia 1 até hoje) ou semana (de segunda até hoje), ou
-     * de/ate explícitos. A variação compara com o período anterior de mesmo tamanho.
-     */
     public function relatorioDoPeriodo($query)
     {
         [$de, $ate] = $this->periodo($query);

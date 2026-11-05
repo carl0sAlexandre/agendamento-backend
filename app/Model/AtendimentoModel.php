@@ -7,7 +7,6 @@ use core\Validacao;
 use Projeto\entitys\Usuario;
 use Projeto\middleware\Jwt;
 
-/** Área do profissional: a própria agenda, status dos atendimentos e histórico (RF12) */
 class AtendimentoModel extends AgendamentoBaseModel
 {
     public function listarAtendimentos($query)
@@ -42,11 +41,6 @@ class AtendimentoModel extends AgendamentoBaseModel
         return $this->formatar($atualizado, true);
     }
 
-    /**
-     * Observações técnicas podem conter dado sensível (alergias, reações):
-     * exigem a confirmação de base legal pelo profissional e, para clientes
-     * com conta, o consentimento específico dado por eles (LGPD art. 11, I).
-     */
     public function observacoesAtendimento($id, $params)
     {
         $atendimento = $this->carregarAtendimento($id);
@@ -65,7 +59,6 @@ class AtendimentoModel extends AgendamentoBaseModel
         return $this->formatar($this->BuscarAgendamento($atendimento['id']), true);
     }
 
-    /** Totais do histórico do profissional (tela Histórico) */
     public function resumoAtendimentos($query)
     {
         $lista = $this->AgendamentosFiltrados(['prestador_id' => Jwt::id()] + $this->filtrosPeriodo($query), 'DESC', 5000);
@@ -108,7 +101,6 @@ class AtendimentoModel extends AgendamentoBaseModel
 
     private function clienteAutorizou(array $atendimento): bool
     {
-        // Cliente de balcão (sem conta): o consentimento é colhido presencialmente e confirmado pela base legal
         return !$atendimento['cliente_id'] || (new Usuario())->consentimentoSensivelEm($atendimento['cliente_id']) !== null;
     }
 

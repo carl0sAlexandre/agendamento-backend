@@ -6,7 +6,7 @@ class Insert extends ConnectBd
 {
     public function insert($table,$values,$returning = 'returning id')
     {
-       
+
         $arrayComAspas = array_map(function($valor) {
             return "'{$valor}'";
         }, $values);

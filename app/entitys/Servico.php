@@ -6,7 +6,6 @@ use core\execultarQuery;
 use core\Pg;
 use PDO;
 
-/** Serviços do estabelecimento e os profissionais que os atendem (servico_prestador) */
 class Servico extends execultarQuery
 {
     private const SELECT = "SELECT s.id, s.estabelecimento_id, s.nome, s.descricao, s.preco, s.duracao_estimada, s.ativo,
@@ -30,7 +29,6 @@ class Servico extends execultarQuery
         return $linha ? self::formatar($linha) : null;
     }
 
-    /** Insere ou atualiza o serviço e substitui a lista de profissionais que o atendem */
     public function salvarServico($estabelecimentoId, array $dados, $id = null)
     {
         return $this->transacao(function (PDO $pdo) use ($estabelecimentoId, $dados, $id) {

@@ -53,7 +53,6 @@ class Sessao extends ConnectBd
         return $stmt->rowCount() > 0;
     }
 
-    /** Encerra as demais sessões do usuário (ex.: após trocar a senha) */
     public function revogarOutras(int $usuarioId, string $tokenAtual): int
     {
         $stmt = $this->conexao()->prepare(

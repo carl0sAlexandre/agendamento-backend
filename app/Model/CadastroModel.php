@@ -9,7 +9,6 @@ use Projeto\entitys\Estabelecimento;
 use Projeto\entitys\Profissional;
 use Projeto\entitys\Usuario;
 
-/** Cadastros públicos: cliente e novo negócio (administrador + estabelecimento) */
 class CadastroModel extends Usuario
 {
     public function cadastrarCliente($params)
@@ -19,11 +18,6 @@ class CadastroModel extends Usuario
         return (new LoginModel())->emitirSessao((int) $usuario['id']);
     }
 
-    /**
-     * Cria o administrador e o estabelecimento na mesma transação. Se o dono
-     * também atende ("atende": true), ele entra na equipe com a jornada do
-     * horário de funcionamento.
-     */
     public function cadastrarNegocio($params)
     {
         $dados = $this->validarConta($params);
@@ -50,7 +44,6 @@ class CadastroModel extends Usuario
         return (new LoginModel())->emitirSessao($adminId);
     }
 
-    /** Campos comuns da conta; RF11: sem aceite do termo não há cadastro */
     private function validarConta($params, array $extras = []): array
     {
         Validacao::obrigatorios($params, ['nome' => 'Nome', 'email' => 'E-mail', 'senha' => 'Senha'] + $extras);

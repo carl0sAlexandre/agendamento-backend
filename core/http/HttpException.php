@@ -2,10 +2,6 @@
 
 namespace core\http;
 
-/**
- * Erro de regra de negócio com o status HTTP que deve ser devolvido
- * (404 não encontrado, 409 conflito, 422 dados inválidos...).
- */
 class HttpException extends \Exception
 {
     public function __construct(string $message, int $status = 400)

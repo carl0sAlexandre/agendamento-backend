@@ -14,7 +14,6 @@ use Projeto\entitys\Sessao;
 use Projeto\entitys\Usuario;
 use Projeto\middleware\Jwt;
 
-/** Perfil do usuário logado e direitos do titular (LGPD art. 18) */
 class PerfilModel extends Usuario
 {
     public function meuPerfil()
@@ -71,7 +70,6 @@ class PerfilModel extends Usuario
         return $this->meuPerfil();
     }
 
-    /** Foto de perfil do próprio usuário (qualquer perfil) */
     public function enviarFoto()
     {
         $caminho = TratamentoImagem::salvarFoto('foto', 'usuarios');
@@ -90,7 +88,6 @@ class PerfilModel extends Usuario
         return $this->meuPerfil();
     }
 
-    /** Troca a senha e encerra as outras sessões abertas */
     public function alterarSenha($params)
     {
         Validacao::obrigatorios($params, ['senha_atual' => 'Senha atual', 'nova_senha' => 'Nova senha']);
@@ -103,7 +100,6 @@ class PerfilModel extends Usuario
         return ['message' => 'Senha alterada. As outras sessões foram encerradas.'];
     }
 
-    /** Acesso e portabilidade (LGPD art. 18, II e V): tudo que a plataforma guarda sobre o titular */
     public function exportarDados()
     {
         $agendamentos = (new Agendamento())->AgendamentosFiltrados(['cliente_id' => Jwt::id()], 'DESC', 5000);
@@ -125,11 +121,6 @@ class PerfilModel extends Usuario
         ];
     }
 
-    /**
-     * Eliminação (LGPD art. 18, VI): disponível para clientes. Horários
-     * futuros são cancelados e os dados pessoais anonimizados; os
-     * agendamentos passados permanecem só para estatística.
-     */
     public function excluirConta($params)
     {
         if (Jwt::tipo() !== 'cliente') {

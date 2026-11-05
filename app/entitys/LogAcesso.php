@@ -5,10 +5,6 @@ namespace Projeto\entitys;
 use core\execultarQuery;
 use PDO;
 
-/**
- * Trilha de auditoria (RF14; LGPD art. 37): login, logout e operações
- * sensíveis. Os registros só são inseridos, nunca alterados.
- */
 class LogAcesso extends execultarQuery
 {
     public function registrar($usuarioId, string $acao, ?string $detalhe = null, $estabelecimentoId = null)

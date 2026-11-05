@@ -9,7 +9,6 @@ use Projeto\entitys\Profissional;
 use Projeto\entitys\Servico;
 use Projeto\middleware\Jwt;
 
-/** Catálogo de serviços do estabelecimento (RF03) */
 class ServicoModel extends Servico
 {
     public function listarServicos($query)

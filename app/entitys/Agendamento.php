@@ -20,10 +20,6 @@ class Agendamento extends execultarQuery
           JOIN usuario up ON up.id = a.prestador_id
           LEFT JOIN usuario uc ON uc.id = a.cliente_id";
 
-    /**
-     * Filtros aceitos: estabelecimento_id, prestador_id, cliente_id, data, de, ate,
-     * status (array) e busca (cliente, serviço ou profissional, sem acento)
-     */
     public function AgendamentosFiltrados(array $filtros, string $ordem = 'ASC', int $limite = 500)
     {
         $where = [];
@@ -73,7 +69,6 @@ class Agendamento extends execultarQuery
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    /** A constraint no_double_booking do banco é a garantia final contra conflito (RF10) */
     public function criarAgendamento(array $d)
     {
         $stmt = $this->conexao()->prepare(
@@ -127,7 +122,6 @@ class Agendamento extends execultarQuery
         )->execute(['texto' => $texto !== '' ? $texto : null, 'autor' => (int) $autorId, 'id' => (int) $id]);
     }
 
-    /** Horários já ocupados (pendentes ou confirmados) dos profissionais na data */
     public function OcupadosNaData(array $prestadorIds, $data, $ignorarId = null)
     {
         if (!$prestadorIds) {
@@ -142,7 +136,6 @@ class Agendamento extends execultarQuery
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** Clientes atendidos pelo profissional, agrupados (conta ou nome+telefone do balcão) */
     public function HistoricoClientes($prestadorId, $busca = '')
     {
         $sql = "SELECT COALESCE(a.cliente_id::text, 'balcao:' || lower(a.cliente_nome) || ':' || COALESCE(a.cliente_telefone,'')) AS chave,
@@ -167,7 +160,6 @@ class Agendamento extends execultarQuery
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** Atendimentos anteriores do mesmo cliente com o profissional */
     public function HistoricoDoCliente($prestadorId, array $agendamento)
     {
         $sql = self::SELECT . ' WHERE a.prestador_id = :prestador AND a.id <> :id AND ';
@@ -184,7 +176,6 @@ class Agendamento extends execultarQuery
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** Cancela os horários futuros do cliente (usado na exclusão da conta) e devolve os ids */
     public function cancelarFuturosDoCliente($clienteId)
     {
         $stmt = $this->conexao()->prepare(

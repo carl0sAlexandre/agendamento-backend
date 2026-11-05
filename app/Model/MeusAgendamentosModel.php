@@ -6,7 +6,6 @@ use core\http\HttpException;
 use Projeto\entitys\Usuario;
 use Projeto\middleware\Jwt;
 
-/** Área do cliente: agendar, consultar, reagendar e cancelar os próprios horários (RF02, RF07) */
 class MeusAgendamentosModel extends AgendamentoBaseModel
 {
     private const ABAS = [
@@ -68,7 +67,6 @@ class MeusAgendamentosModel extends AgendamentoBaseModel
         return $agendamento;
     }
 
-    /** RF11: sem aceite do termo não há tratamento de dados; aceita no ato da reserva se ainda não houver */
     private function exigirConsentimento($params): void
     {
         $usuario = new Usuario();

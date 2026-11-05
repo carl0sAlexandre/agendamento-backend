@@ -5,7 +5,6 @@ namespace Projeto\entitys;
 use core\execultarQuery;
 use PDO;
 
-/** Central de notificações (RF05) */
 class Notificacao extends execultarQuery
 {
     public function criarNotificacao($usuarioId, $tipo, $titulo, $detalhe, $agendamentoId = null)

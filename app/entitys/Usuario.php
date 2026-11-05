@@ -27,10 +27,6 @@ class Usuario extends execultarQuery
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * Perfil, estabelecimento e permissões usados pelo middleware a cada requisição.
-     * O administrador é ligado ao estabelecimento que administra; o profissional, ao que pertence.
-     */
     public function contextoAcesso($id)
     {
         $stmt = $this->conexao()->prepare(
@@ -54,10 +50,6 @@ class Usuario extends execultarQuery
         return $contexto;
     }
 
-    /**
-     * Cria o usuário e a linha da especialização (cliente ou prestador)
-     * na mesma transação. A senha chega em texto e é gravada só como hash (RNF07).
-     */
     public function UsuarioCreate($dataUsuario)
     {
         $tipo = $dataUsuario['tipo'] ?? 'cliente';
@@ -138,7 +130,6 @@ class Usuario extends execultarQuery
         return $this->BuscarUsuario($id);
     }
 
-    /** Desativa o usuário e encerra todas as sessões abertas dele. */
     public function disableUsuario($id, $ativo = false)
     {
         $this->transacao(function (PDO $pdo) use ($id, $ativo) {
@@ -166,10 +157,6 @@ class Usuario extends execultarQuery
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * Usuários ligados ao estabelecimento: o administrador, os profissionais
-     * e os clientes que já agendaram nele.
-     */
     public function UsuariosDoEstabelecimento($estabelecimentoId)
     {
         $stmt = $this->conexao()->prepare(
@@ -192,14 +179,12 @@ class Usuario extends execultarQuery
         return (bool) $stmt->fetchColumn();
     }
 
-    /** Profissional convidado deixa de estar "pendente" no primeiro login */
     public function aceitarConvite($id)
     {
         $this->conexao()->prepare('UPDATE prestador SET convite_pendente = FALSE WHERE usuario_id = :id AND convite_pendente')
             ->execute(['id' => (int) $id]);
     }
 
-    /** Troca a foto do usuário e devolve o caminho da anterior (para apagar o arquivo) */
     public function definirFoto($id, ?string $caminho): ?string
     {
         $stmt = $this->conexao()->prepare(
@@ -209,14 +194,12 @@ class Usuario extends execultarQuery
         return $stmt->fetchColumn() ?: null;
     }
 
-    /** Aceite do termo geral (RF11) com data e hora */
     public function registrarConsentimento($id)
     {
         $this->conexao()->prepare('UPDATE usuario SET status_lgpd = TRUE, status_lgpd_em = now() WHERE id = :id')
             ->execute(['id' => (int) $id]);
     }
 
-    /** Consentimento específico do cliente para observações técnicas (LGPD art. 11, I) */
     public function consentimentoSensivel($id, bool $consentiu)
     {
         $this->conexao()->prepare(
@@ -231,10 +214,6 @@ class Usuario extends execultarQuery
         return $stmt->fetchColumn() ?: null;
     }
 
-    /**
-     * Eliminação da conta (LGPD art. 18, VI): os dados pessoais são
-     * anonimizados e os agendamentos permanecem só para estatística.
-     */
     public function anonimizar($id)
     {
         $this->transacao(function (PDO $pdo) use ($id) {

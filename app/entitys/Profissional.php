@@ -5,7 +5,6 @@ namespace Projeto\entitys;
 use core\execultarQuery;
 use PDO;
 
-/** Tabela prestador: profissionais da equipe de um estabelecimento */
 class Profissional extends execultarQuery
 {
     private const SELECT = "SELECT u.id, u.nome, u.email, u.telefone, u.foto, u.ativo, p.especialidade, p.descricao,
@@ -44,7 +43,6 @@ class Profissional extends execultarQuery
         }
     }
 
-    /** Cria a linha de prestador para um usuário que já existe (administrador que também atende) */
     public function vincular($usuarioId, $estabelecimentoId, $especialidade = null)
     {
         $this->conexao()->prepare(

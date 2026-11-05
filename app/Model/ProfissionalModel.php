@@ -11,7 +11,6 @@ use Projeto\entitys\Profissional;
 use Projeto\entitys\Usuario;
 use Projeto\middleware\Jwt;
 
-/** Equipe do estabelecimento (tela Profissionais) */
 class ProfissionalModel extends Profissional
 {
     public function listarEquipe()
@@ -26,11 +25,6 @@ class ProfissionalModel extends Profissional
         return $equipe;
     }
 
-    /**
-     * Cria a conta do profissional com uma senha temporária, devolvida uma
-     * única vez para o administrador repassar. A conta fica "convidada" até
-     * o primeiro login. A jornada inicial copia o horário do estabelecimento.
-     */
     public function convidarProfissional($params)
     {
         Validacao::obrigatorios($params, ['nome' => 'Nome', 'email' => 'E-mail']);
@@ -93,7 +87,6 @@ class ProfissionalModel extends Profissional
         return $profissional;
     }
 
-    /** Ex.: "Seg a sex, 09:00–18:00; Sáb, 09:00–13:00" */
     public static function descreverJornada(array $escalas): string
     {
         if (!$escalas) {

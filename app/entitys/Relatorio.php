@@ -5,10 +5,6 @@ namespace Projeto\entitys;
 use core\execultarQuery;
 use PDO;
 
-/**
- * Consultas agregadas dos relatórios gerenciais (RF09). Valores são
- * estimados a partir dos serviços agendados: não há pagamento na plataforma.
- */
 class Relatorio extends execultarQuery
 {
     private function filtro($estabelecimentoId, $de, $ate, $prestadorId): array
@@ -40,7 +36,6 @@ class Relatorio extends execultarQuery
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    /** Agendamentos (não cancelados) por dia da semana, 0=domingo ... 6=sábado */
     public function PorDiaDaSemana($estabelecimentoId, $de, $ate, $prestadorId = null)
     {
         [$where, $bind] = $this->filtro($estabelecimentoId, $de, $ate, $prestadorId);

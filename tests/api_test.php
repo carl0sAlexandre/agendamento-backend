@@ -1,12 +1,4 @@
 <?php
-/**
- * Teste de ponta a ponta da API contra um servidor rodando.
- * Use um banco SEPARADO (ele cria e altera dados):
- *
- *   createdb agendamento_test && psql -d agendamento_test -f schema.sql -f migrations/002_modulos.sql -f migrations/003_fotos.sql
- *   DB_NAME=agendamento_test php -S localhost:8097 -t public
- *   php tests/api_test.php http://localhost:8097
- */
 
 $base = rtrim($argv[1] ?? 'http://localhost:8097', '/');
 $falhas = 0;
@@ -32,7 +24,6 @@ function req(string $metodo, string $rota, $corpo = null, ?string $token = null)
     return [$status, json_decode($resposta, true), $resposta];
 }
 
-/** Envia um arquivo como multipart/form-data no campo "foto" */
 function upload(string $rota, string $caminho, string $mime, ?string $token): array
 {
     global $base;
@@ -49,7 +40,6 @@ function upload(string $rota, string $caminho, string $mime, ?string $token): ar
     return [$status, json_decode($resposta, true), $resposta];
 }
 
-/** GET de um arquivo público (foto): [status, content-type, corpo] */
 function baixar(string $caminho): array
 {
     global $base;
@@ -78,7 +68,6 @@ function secao(string $titulo): void
     echo "\n== {$titulo}\n";
 }
 
-// Segunda-feira daqui a pelo menos 7 dias: longe da antecedência mínima
 $segunda = new DateTimeImmutable('next monday');
 if ($segunda < new DateTimeImmutable('+7 days')) {
     $segunda = $segunda->modify('+7 days');
@@ -192,7 +181,6 @@ ok(!in_array('10:00', array_column($r, 'horario_inicio'), true), 'horário ocupa
 [$s, $r] = req('POST', 'MeusAgendamentos', ['servico_id' => $corteBarba, 'prestador_id' => 'sem-preferencia', 'data' => $dia, 'horario_inicio' => '10:00'], $bruno);
 ok($s === 201 && $r['prestador_id'] === $marcosId, '"sem preferência" escolhe quem está livre (Marcos)', $r);
 
-// Corrida: 6 pedidos simultâneos para o mesmo horário → só 1 pode passar (trava do banco)
 $mh = curl_multi_init();
 $handles = [];
 foreach (range(1, 6) as $i) {
@@ -244,7 +232,6 @@ ok($s === 201, 'horário cancelado volta a ficar livre', $r);
 [$s, $r] = req('GET', 'Notificacoes?filtro=nao-lidas', null, $ana);
 ok($s === 200 && $r === [], 'marcar todas como lidas');
 
-// Agendamento próximo do horário: fora do prazo de cancelamento (2h)
 [$s, $r] = req('PUT', 'MeuEstabelecimento', ['antecedencia_reserva_min' => 0, 'dias_funcionamento' => [0, 1, 2, 3, 4, 5, 6]], $admin);
 ok($s === 200 && $r['antecedencia_reserva_min'] === 0, 'administrador altera regras de agendamento', $r);
 $agora = new DateTimeImmutable();
@@ -262,7 +249,6 @@ if ($daquiAPouco->format('Y-m-d') === $agora->format('Y-m-d') && $daquiAPouco->f
 } else {
     echo "  (pulado: teste de prazo precisa rodar antes das 22h)\n";
 }
-// Restaura a jornada semanal do administrador
 req('PUT', "Escala/{$adminId}", ['jornadas' => array_map(fn($d) => ['dia_semana' => $d, 'hora_inicio' => '09:00', 'hora_fim' => '19:00'], [1, 2, 3, 4, 5, 6])], $admin);
 [$s, $r] = req('PUT', "Escala/{$adminId}", ['jornadas' => [['dia_semana' => 1, 'hora_inicio' => '09:00', 'hora_fim' => '12:00'], ['dia_semana' => 1, 'hora_inicio' => '11:00', 'hora_fim' => '14:00']]], $admin);
 ok($s === 422, 'jornadas sobrepostas no mesmo dia são recusadas', $r);

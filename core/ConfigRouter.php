@@ -8,12 +8,6 @@ abstract class ConfigRouter
 {
     public $routes = [];
 
-    /**
-     * @param string $route              ex.: "Servicos", "Servicos/{id}", "Agendamentos/{id}/Status"
-     * @param bool|array $boAdm          true = só administrador; false = qualquer usuário autenticado;
-     *                                   array = perfis permitidos (ex.: ['prestador','administrador'])
-     * @param string|null $permissao     permissão exigida do profissional (o administrador sempre tem todas)
-     */
     protected function addNewRoute($route, $method, $controller, $functionController, $middleware = null, $boAdm = false, $permissao = null)
     {
         $this->routes[] = [
@@ -58,7 +52,6 @@ abstract class ConfigRouter
                     $requestBody = $_POST;
                 }
 
-                // GET recebe os parâmetros da rota e a query string; POST/PUT/DELETE recebem o corpo JSON
                 if ('GET' == $method) {
                     $response =  call_user_func_array([$controller, $route['functionController']], [...$params, $_GET]);
                 }
@@ -73,10 +66,6 @@ abstract class ConfigRouter
         }
     }
 
-    /**
-     * Compara os segmentos da rota com os da URL. Segmentos "{nome}" capturam
-     * o valor. Retorna os valores capturados, ou null se a rota não casar.
-     */
     private function match(array $routeParts, array $url): ?array
     {
         if (count($routeParts) !== count($url)) {
