@@ -100,9 +100,10 @@ class EstabelecimentoModel extends Estabelecimento
     public static function validar(array $params, ?array $atual = null): array
     {
         $campos = array_intersect_key($params, array_flip(self::EDITAVEIS));
-        foreach (['nome', 'descricao', 'telefone', 'endereco', 'cidade'] as $texto) {
+        $limites = ['nome' => ['Nome', 150], 'descricao' => ['Descrição', 2000], 'telefone' => ['Telefone', 20], 'endereco' => ['Endereço', 200], 'cidade' => ['Cidade', 100]];
+        foreach ($limites as $texto => [$rotulo, $max]) {
             if (array_key_exists($texto, $campos)) {
-                $campos[$texto] = trim((string) $campos[$texto]) ?: null;
+                $campos[$texto] = Validacao::texto($campos[$texto], $rotulo, $max);
             }
         }
         if (array_key_exists('nome', $campos) && !$campos['nome']) {

@@ -4,9 +4,11 @@ namespace Projeto\Model;
 
 use core\http\HttpException;
 use core\Validacao;
+use Projeto\entitys\Agendamento;
 use Projeto\entitys\Escala;
 use Projeto\entitys\Estabelecimento;
 use Projeto\entitys\LogAcesso;
+use Projeto\entitys\Notificacao;
 use Projeto\entitys\Profissional;
 use Projeto\entitys\Usuario;
 use Projeto\middleware\Jwt;
@@ -41,10 +43,10 @@ class ProfissionalModel extends Profissional
                 'nome' => trim((string) $params['nome']),
                 'email' => $email,
                 'senha' => $senhaTemporaria,
-                'telefone' => trim((string) ($params['telefone'] ?? '')) ?: null,
+                'telefone' => Validacao::texto($params['telefone'] ?? null, 'Telefone', 20),
                 'tipo' => 'prestador',
                 'estabelecimento_id' => $estabelecimento['id'],
-                'especialidade' => trim((string) ($params['especialidade'] ?? '')) ?: null,
+                'especialidade' => Validacao::texto($params['especialidade'] ?? null, 'Especialidade', 120),
                 'convite_pendente' => true,
             ]);
             (new Escala())->substituirEscala($criado['id'], array_map(fn($dia) => [
@@ -72,11 +74,40 @@ class ProfissionalModel extends Profissional
             throw HttpException::invalido('Você não pode desativar a sua própria conta por aqui');
         }
         $this->modfyProfissional($profissional['id'], (array) $params);
+        $cancelados = [];
         if ($mudaAtivo) {
-            (new Usuario())->disableUsuario($profissional['id'], Validacao::booleano($params['ativo']));
+            $ativo = Validacao::booleano($params['ativo']);
+            (new Usuario())->disableUsuario($profissional['id'], $ativo);
+            if (!$ativo) {
+                $cancelados = $this->cancelarAgendaDoDesativado($profissional);
+            }
         }
         (new LogAcesso())->registrar(Jwt::id(), 'profissional_atualizado', "Atualizou o profissional {$profissional['nome']}", Jwt::estabelecimentoId());
-        return $this->comJornada($this->BuscarProfissional(Jwt::estabelecimentoId(), $profissional['id']));
+        $saida = $this->comJornada($this->BuscarProfissional(Jwt::estabelecimentoId(), $profissional['id']));
+        $saida['agendamentos_cancelados'] = count($cancelados);
+        return $saida;
+    }
+
+    /**
+     * Profissional desativado não atende mais: os horários futuros dele são cancelados
+     * e cada cliente com conta recebe a notificação (RF05).
+     */
+    private function cancelarAgendaDoDesativado(array $profissional): array
+    {
+        $agendamento = new Agendamento();
+        $cancelados = $agendamento->cancelarFuturosDoPrestador($profissional['id']);
+        foreach ($cancelados as $id) {
+            $a = $agendamento->BuscarAgendamento($id);
+            if ($a && $a['cliente_id']) {
+                $quando = (new \DateTimeImmutable($a['data']))->format('d/m') . ' às ' . substr($a['horario_inicio'], 0, 5);
+                (new Notificacao())->criarNotificacao($a['cliente_id'], 'cancelado', 'Agendamento cancelado',
+                    "{$a['servico']} de {$quando} foi cancelado: {$profissional['nome']} não atende mais no estabelecimento. Escolha um novo horário.", $a['id']);
+            }
+        }
+        if ($cancelados) {
+            (new LogAcesso())->registrar(Jwt::id(), 'agendamento_cancelado', count($cancelados) . " agendamento(s) futuro(s) de {$profissional['nome']} cancelado(s) ao desativar o profissional", Jwt::estabelecimentoId());
+        }
+        return $cancelados;
     }
 
     private function comJornada(array $profissional): array

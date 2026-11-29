@@ -55,7 +55,7 @@ class PerfilModel extends Usuario
             }
         }
         if (array_key_exists('telefone', $params)) {
-            $campos['telefone'] = trim((string) $params['telefone']) ?: null;
+            $campos['telefone'] = Validacao::texto($params['telefone'], 'Telefone', 20);
         }
 
         $this->transacao(function () use ($campos, $params) {

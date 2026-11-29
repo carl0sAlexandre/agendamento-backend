@@ -58,7 +58,7 @@ class CadastroModel extends Usuario
             'nome' => mb_substr(trim((string) $params['nome']), 0, 150),
             'email' => $email,
             'senha' => Validacao::senha($params['senha']),
-            'telefone' => trim((string) ($params['telefone'] ?? '')) ?: null,
+            'telefone' => Validacao::texto($params['telefone'] ?? null, 'Telefone', 20),
             'status_lgpd' => true,
         ];
     }

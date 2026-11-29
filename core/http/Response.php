@@ -19,9 +19,22 @@ class Response
         http_response_code(400);
         return [
             "error" => [
-                "message" => $message->getMessage()
+                "message" => self::mensagemSegura($message)
             ]
         ];
+    }
+
+    /**
+     * Erros do PHP (TypeError, ValueError...) trazem nomes de classes e caminhos de arquivo:
+     * vão para o log do servidor e o cliente recebe uma mensagem genérica.
+     */
+    private static function mensagemSegura(\Throwable $th): string
+    {
+        if ($th instanceof \Error) {
+            error_log((string) $th);
+            return 'Requisição inválida. Confira os dados enviados.';
+        }
+        return $th->getMessage();
     }
     public static function unauthorized(string $message = 'Token de acesso inválido ou expirado')
     {
@@ -48,7 +61,7 @@ class Response
     {
         http_response_code(406);
         return [
-            "message" => $message->getMessage()
+            "message" => self::mensagemSegura($message)
         ];
     }
 
@@ -65,6 +78,11 @@ class Response
             if ($estado === '23P01') {
                 http_response_code(409);
                 return ["message" => 'Este horário acabou de ser ocupado. Escolha outro horário.', "conflito" => true];
+            }
+            if (in_array($estado, ['22001', '22003', '22P02'], true)) {
+                error_log($th->getMessage());
+                http_response_code(422);
+                return ["message" => 'Algum campo está com valor ou tamanho acima do permitido'];
             }
             if ($estado === '23505') {
                 http_response_code(409);

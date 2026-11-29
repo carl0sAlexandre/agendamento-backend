@@ -9,6 +9,8 @@ class LoginController extends LoginModel
     {
         try {
             return $this->logar($params);
+        } catch (\core\http\HttpException $th) {
+            return Response::erro($th);
         } catch (\Throwable $th) {
             return Response::notAcceptable($th);
         }

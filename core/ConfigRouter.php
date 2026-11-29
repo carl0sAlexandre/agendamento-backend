@@ -46,6 +46,9 @@ abstract class ConfigRouter
                 }
                 $controller = new $route["controller"]();
                 $requestBody = json_decode(file_get_contents('php://input'), true);
+                if (!is_array($requestBody)) {
+                    $requestBody = [];
+                }
 
                 $hasFile = TratamentoImagem::hasFile($_FILES);
                 if ($hasFile) {

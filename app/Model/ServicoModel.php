@@ -65,7 +65,7 @@ class ServicoModel extends Servico
             'nome' => mb_substr(trim((string) $params['nome']), 0, 150),
             'descricao' => trim((string) ($params['descricao'] ?? '')) ?: null,
             'duracao_estimada' => Validacao::inteiro($params['duracao_estimada'], 'Duração estimada', 5, 600),
-            'preco' => Validacao::decimal($params['preco'], 'Preço'),
+            'preco' => Validacao::decimal($params['preco'], 'Preço', 0, 99999999.99),
             'profissionais' => $profissionais,
             'ativo' => array_key_exists('ativo', $params) ? Validacao::booleano($params['ativo']) : true,
         ];

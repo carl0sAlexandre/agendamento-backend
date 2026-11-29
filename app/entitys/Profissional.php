@@ -36,6 +36,9 @@ class Profissional extends execultarQuery
     public function modfyProfissional($id, array $campos)
     {
         $campos = array_intersect_key($campos, array_flip(['especialidade', 'descricao']));
+        if (array_key_exists('especialidade', $campos)) {
+            $campos['especialidade'] = \core\Validacao::texto($campos['especialidade'], 'Especialidade', 120);
+        }
         if ($campos) {
             $set = implode(', ', array_map(fn($c) => "{$c} = :{$c}", array_keys($campos)));
             $this->conexao()->prepare("UPDATE prestador SET {$set} WHERE usuario_id = :id")

@@ -65,7 +65,8 @@ Respostas de erro:
 | 404 | não encontrado, ou o registro pertence a outro usuário ou estabelecimento |
 | 406 | login inválido |
 | 409 | conflito de horário (`"conflito": true`) ou e-mail repetido |
-| 422 | dados inválidos ou regra de negócio violada |
+| 422 | dados inválidos, campo acima do tamanho permitido ou regra de negócio violada |
+| 429 | muitas tentativas de login (padrão: 5 falhas na conta ou 50 no IP em 15 min; ver `LOGIN_*` no `.env`) |
 
 ## Rotas
 
@@ -138,7 +139,7 @@ Sem `prestador_id`, ou com `prestador_id=sem-preferencia`, a busca considera tod
 | GET/POST | `/Servicos` | `nome, descricao, duracao_estimada, preco, profissionais: [ids], ativo` |
 | GET/PUT | `/Servicos/{id}` | |
 | GET/POST | `/Profissionais` | o POST (`nome, email, especialidade?, telefone?`) devolve `senha_temporaria` uma única vez |
-| PUT | `/Profissionais/{id}` | `especialidade, descricao, ativo` |
+| PUT | `/Profissionais/{id}` | `especialidade, descricao, ativo`. Desativar cancela os agendamentos futuros dele e notifica os clientes (`agendamentos_cancelados`) |
 | GET | `/Escala?semana=` | grade da semana, bloqueios e agendamentos em conflito |
 | PUT | `/Escala/{prestador_id}` | `jornadas: [...]` |
 | GET/PUT | `/MeuEstabelecimento` | dados e regras: `antecedencia_reserva_min, antecedencia_cancelamento_horas, intervalo_agenda_min, confirmacao_automatica, dias_funcionamento...` |
@@ -158,6 +159,7 @@ Sem `prestador_id`, ou com `prestador_id=sem-preferencia`, a busca considera tod
   - **Aceite do termo (RF11):** sem ele não há cadastro.
   - **Observações técnicas (RF12):** exigem a confirmação de base legal pelo profissional e, se o cliente tiver conta, o consentimento específico dele (`consentimento_observacoes` no perfil). O cliente não vê as observações nas próprias telas, só na exportação de dados.
 - **Auditoria (RF14):** login, logout, falhas de login e operações sensíveis ficam em `log_acesso`.
+- **Força bruta:** depois de `LOGIN_MAX_FALHAS_CONTA` falhas na mesma conta (ou `LOGIN_MAX_FALHAS_IP` no mesmo IP) em `LOGIN_JANELA_MIN` minutos, o login responde 429, inclusive com a senha certa, até a janela passar.
 
 ## Fotos
 

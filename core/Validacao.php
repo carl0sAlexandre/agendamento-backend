@@ -62,12 +62,25 @@ class Validacao
         return (int) $valor;
     }
 
-    public static function decimal($valor, string $rotulo, float $min = 0): float
+    public static function decimal($valor, string $rotulo, float $min = 0, ?float $max = null): float
     {
-        if (!is_numeric($valor) || $valor < $min) {
+        if (!is_numeric($valor) || $valor < $min || ($max !== null && $valor > $max)) {
             throw HttpException::invalido("{$rotulo} inválido");
         }
         return round((float) $valor, 2);
+    }
+
+    /** Texto opcional: devolve null se vazio e recusa (422) acima de $max caracteres. */
+    public static function texto($valor, string $rotulo, int $max): ?string
+    {
+        if (is_array($valor)) {
+            throw HttpException::invalido("{$rotulo} inválido");
+        }
+        $texto = trim((string) ($valor ?? ''));
+        if (mb_strlen($texto) > $max) {
+            throw HttpException::invalido("{$rotulo} pode ter no máximo {$max} caracteres");
+        }
+        return $texto === '' ? null : $texto;
     }
 
     public static function booleano($valor): bool

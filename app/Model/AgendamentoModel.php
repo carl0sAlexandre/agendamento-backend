@@ -37,8 +37,8 @@ class AgendamentoModel extends AgendamentoBaseModel
     {
         Validacao::obrigatorios($params, ['cliente_nome' => 'Cliente']);
         $cliente = [
-            'cliente_nome' => trim((string) $params['cliente_nome']),
-            'cliente_telefone' => trim((string) ($params['cliente_telefone'] ?? '')) ?: null,
+            'cliente_nome' => Validacao::texto($params['cliente_nome'], 'Nome do cliente', 150),
+            'cliente_telefone' => Validacao::texto($params['cliente_telefone'] ?? null, 'Telefone', 20),
         ];
         $agendamento = $this->agendar($params, $cliente, false, Jwt::estabelecimentoId());
         $this->registrarLog('agendamento_criado', "Agendou {$agendamento['servico']} para {$agendamento['cliente']} em " . $this->dataHora($agendamento));

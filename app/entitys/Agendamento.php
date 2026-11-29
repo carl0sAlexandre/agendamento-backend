@@ -176,6 +176,18 @@ class Agendamento extends execultarQuery
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Cancela os agendamentos ativos que ainda não começaram de um profissional. Devolve os ids. */
+    public function cancelarFuturosDoPrestador($prestadorId)
+    {
+        $stmt = $this->conexao()->prepare(
+            "UPDATE agendamento SET status = 'cancelado'
+              WHERE prestador_id = :id AND status IN ('pendente','confirmado') AND (data + horario_inicio) > localtimestamp
+              RETURNING id"
+        );
+        $stmt->execute(['id' => (int) $prestadorId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
     public function cancelarFuturosDoCliente($clienteId)
     {
         $stmt = $this->conexao()->prepare(
