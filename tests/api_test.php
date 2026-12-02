@@ -360,6 +360,11 @@ array_map('unlink', glob("{$tmp}/*"));
 rmdir($tmp);
 
 secao('Conta e sessão (RNF09, LGPD art. 18)');
+[$s, $r] = req('POST', 'RecuperarSenha', ['email' => "bruno.{$sufixo}@teste.com"]);
+[$s2, $r2] = req('POST', 'RecuperarSenha', ['email' => "ninguem.{$sufixo}@teste.com"]);
+ok($s === 200 && $s2 === 200 && $r['message'] === $r2['message'], 'recuperar senha responde igual para e-mail cadastrado ou não', [$r, $r2]);
+[$s, $r] = req('POST', 'RedefinirSenha', ['token' => str_repeat('a', 64), 'nova_senha' => 'qualquer-senha-1']);
+ok($s === 422, 'link de recuperação falso é recusado', $r);
 [$s, $r] = req('PUT', 'Senha', ['senha_atual' => 'errada', 'nova_senha' => 'nova-senha-123'], $bruno);
 ok($s === 422, 'trocar senha exige a senha atual', $r);
 [$s, $r] = req('POST', 'Login', ['email' => "bruno.{$sufixo}@teste.com", 'password' => 'senha-forte-3']);

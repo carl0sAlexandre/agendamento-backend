@@ -61,4 +61,11 @@ class Sessao extends ConnectBd
         $stmt->execute(['usuario' => $usuarioId, 'token_hash' => self::hashToken($tokenAtual)]);
         return $stmt->rowCount();
     }
+
+    public function revogarTodas(int $usuarioId): int
+    {
+        $stmt = $this->conexao()->prepare('UPDATE sessao SET revogado = TRUE WHERE usuario_id = :usuario AND NOT revogado');
+        $stmt->execute(['usuario' => $usuarioId]);
+        return $stmt->rowCount();
+    }
 }

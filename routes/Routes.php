@@ -11,6 +11,7 @@ use Projeto\Controller\DisponibilidadeController;
 use Projeto\Controller\EscalaController;
 use Projeto\Controller\EstabelecimentoController;
 use Projeto\Controller\LoginController;
+use Projeto\Controller\RecuperacaoSenhaController;
 use Projeto\Controller\MeusAgendamentosController;
 use Projeto\Controller\NotificacaoController;
 use Projeto\Controller\PerfilController;
@@ -30,6 +31,9 @@ class Routes extends ConfigRouter
    public function __construct()
    {
       $this->addNewRoute("Login","POST",LoginController::class,'login',null,false);
+      $this->addNewRoute("RecuperarSenha","POST",RecuperacaoSenhaController::class,'recuperar',null,false);
+      $this->addNewRoute("ValidarRecuperacao","POST",RecuperacaoSenhaController::class,'validar',null,false);
+      $this->addNewRoute("RedefinirSenha","POST",RecuperacaoSenhaController::class,'redefinir',null,false);
       $this->addNewRoute("Cadastro","POST",CadastroController::class,'cliente',null,false);
       $this->addNewRoute("CadastroNegocio","POST",CadastroController::class,'negocio',null,false);
 

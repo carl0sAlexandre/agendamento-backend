@@ -15,10 +15,11 @@ cp .env.example .env   # preencha DB_PASSWORD e JWT_SECRET
 psql -h localhost -U postgres -d agendamento_db -f schema.sql
 psql -h localhost -U postgres -d agendamento_db -f migrations/002_modulos.sql
 psql -h localhost -U postgres -d agendamento_db -f migrations/003_fotos.sql
+psql -h localhost -U postgres -d agendamento_db -f migrations/004_recuperacao_senha.sql
 php -S localhost:8099 -t public
 ```
 
-Um banco que já tem o `schema.sql` aplicado precisa só das migrações `002` e `003`, que preservam os dados.
+Um banco que já tem o `schema.sql` aplicado precisa só das migrações `002`, `003` e `004`, que preservam os dados.
 
 ## Organização
 
@@ -161,6 +162,21 @@ Sem `prestador_id`, ou com `prestador_id=sem-preferencia`, a busca considera tod
 - **Auditoria (RF14):** login, logout, falhas de login e operações sensíveis ficam em `log_acesso`.
 - **Força bruta:** depois de `LOGIN_MAX_FALHAS_CONTA` falhas na mesma conta (ou `LOGIN_MAX_FALHAS_IP` no mesmo IP) em `LOGIN_JANELA_MIN` minutos, o login responde 429, inclusive com a senha certa, até a janela passar.
 
+## Recuperação de senha por e-mail
+
+| Método | Rota | Corpo |
+|---|---|---|
+| POST | `/RecuperarSenha` | `email` |
+| POST | `/ValidarRecuperacao` | `token` (confere o link antes de mostrar o formulário) |
+| POST | `/RedefinirSenha` | `token, nova_senha` |
+
+Como funciona:
+- **Pedido:** a resposta é sempre a mesma, exista o e-mail ou não, para não revelar quais e-mails têm conta. São no máximo 3 pedidos por hora para cada usuário.
+- **Link:** o e-mail traz `FRONTEND_URL/redefinir-senha?token=...`. O link vale 1 hora e só pode ser usado uma vez, e pedir um novo invalida o anterior. O banco guarda só o hash SHA-256 do código.
+- **Troca:** ao trocar a senha, todas as sessões abertas do usuário são encerradas. A auditoria registra o pedido e a troca.
+
+O envio usa SMTP pela biblioteca PHPMailer, configurado no `.env` (`MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME`). Para o Gmail, use `smtp.gmail.com`, porta `587` e `tls`, com uma **senha de app** criada na conta Google (a senha normal da conta não funciona). Se o SMTP não estiver configurado, o pedido continua respondendo normalmente e o erro fica no log do servidor e na auditoria.
+
 ## Fotos
 
 Usuários e estabelecimentos podem ter foto. O campo `foto` nas respostas traz o caminho público, por exemplo `/uploads/usuarios/ab12….webp`, servido pelo mesmo servidor da API.
@@ -181,7 +197,7 @@ Os arquivos ficam em `public/uploads/`, que está no `.gitignore`.
 createdb -h localhost -U postgres agendamento_test
 psql -h localhost -U postgres -d agendamento_test -f schema.sql -f migrations/002_modulos.sql -f migrations/003_fotos.sql
 DB_NAME=agendamento_test PHP_CLI_SERVER_WORKERS=4 php -S localhost:8097 -t public
-php tests/api_test.php http://localhost:8097      # 101 verificações de ponta a ponta
+php tests/api_test.php http://localhost:8097      # 108 verificações de ponta a ponta
 
 psql -h localhost -U postgres -d agendamento_test -f test_double_booking.sql   # constraint RF10 direto no banco
 ```

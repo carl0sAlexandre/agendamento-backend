@@ -20,6 +20,7 @@
         "ext-pdo_pgsql": "*",
         "lcobucci/jwt": "^5.0",
         "lcobucci/clock": "^3.0",
-        "vlucas/phpdotenv": "^5.6"
+        "vlucas/phpdotenv": "^5.6",
+        "phpmailer/phpmailer": "^6.9"
     }
 }
