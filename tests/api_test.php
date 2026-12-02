@@ -80,7 +80,7 @@ secao('Cadastro do negócio e do cliente (RF11, RF13)');
 [$s, $r] = req('POST', 'CadastroNegocio', [
     'nome' => 'Vitor Souza', 'email' => "vitor.{$sufixo}@teste.com", 'senha' => 'senha-forte-1', 'telefone' => '(64) 99999-0000',
     'consentimento' => true, 'atende' => true, 'especialidade' => 'Cortes clássicos',
-    'estabelecimento' => ['nome' => 'Barbearia Dom Vitor', 'categoria' => 'Barbearia', 'cidade' => 'Acreúna — GO',
+    'estabelecimento' => ['nome' => "Barbearia Dom Vitor {$sufixo}", 'categoria' => 'Barbearia', 'cidade' => 'Acreúna — GO',
         'abertura' => '09:00', 'fechamento' => '19:00', 'dias_funcionamento' => [1, 2, 3, 4, 5, 6]],
 ]);
 ok($s === 201 && $r['usuario']['tipo'] === 'administrador', 'cadastrar negócio cria administrador e devolve token', $r);
@@ -146,7 +146,7 @@ req('PUT', 'Permissoes', ['permissoes' => ['agenda', 'confirmar', 'bloquear']], 
 ok($s === 404, 'rota inexistente → 404');
 
 secao('Busca e disponibilidade (RF01, RF06)');
-[$s, $r] = req('GET', 'Estabelecimentos?busca=dom%20vitor', null, $ana);
+[$s, $r] = req('GET', "Estabelecimentos?busca=dom%20vitor%20{$sufixo}", null, $ana);
 ok($s === 200 && count($r) >= 1 && $r[0]['funcionamento'] === 'Seg a sáb, 09:00–19:00', 'cliente encontra o estabelecimento pela busca', $r);
 [$s, $r] = req('GET', 'Estabelecimentos?busca=acreuna', null, $ana);
 ok($s === 200 && count($r) >= 1, 'busca ignora acentos ("acreuna" encontra "Acreúna")', $r);
@@ -232,7 +232,7 @@ ok($s === 201, 'horário cancelado volta a ficar livre', $r);
 [$s, $r] = req('GET', 'Notificacoes?filtro=nao-lidas', null, $ana);
 ok($s === 200 && $r === [], 'marcar todas como lidas');
 
-[$s, $r] = req('PUT', 'MeuEstabelecimento', ['antecedencia_reserva_min' => 0, 'dias_funcionamento' => [0, 1, 2, 3, 4, 5, 6]], $admin);
+[$s, $r] = req('PUT', 'MeuEstabelecimento', ['antecedencia_reserva_min' => 0, 'dias_funcionamento' => [0, 1, 2, 3, 4, 5, 6], 'abertura' => '00:00', 'fechamento' => '23:59'], $admin);
 ok($s === 200 && $r['antecedencia_reserva_min'] === 0, 'administrador altera regras de agendamento', $r);
 $agora = new DateTimeImmutable();
 $daquiAPouco = $agora->modify('+40 minutes');
@@ -249,9 +249,24 @@ if ($daquiAPouco->format('Y-m-d') === $agora->format('Y-m-d') && $daquiAPouco->f
 } else {
     echo "  (pulado: teste de prazo precisa rodar antes das 22h)\n";
 }
-req('PUT', "Escala/{$adminId}", ['jornadas' => array_map(fn($d) => ['dia_semana' => $d, 'hora_inicio' => '09:00', 'hora_fim' => '19:00'], [1, 2, 3, 4, 5, 6])], $admin);
+$semanaPadrao = array_map(fn($d) => ['dia_semana' => $d, 'hora_inicio' => '09:00', 'hora_fim' => '19:00'], [1, 2, 3, 4, 5, 6]);
+req('PUT', 'MeuEstabelecimento', ['dias_funcionamento' => [1, 2, 3, 4, 5, 6], 'abertura' => '09:00', 'fechamento' => '19:00'], $admin);
+req('PUT', "Escala/{$adminId}", ['jornadas' => $semanaPadrao], $admin);
 [$s, $r] = req('PUT', "Escala/{$adminId}", ['jornadas' => [['dia_semana' => 1, 'hora_inicio' => '09:00', 'hora_fim' => '12:00'], ['dia_semana' => 1, 'hora_inicio' => '11:00', 'hora_fim' => '14:00']]], $admin);
 ok($s === 422, 'jornadas sobrepostas no mesmo dia são recusadas', $r);
+[$s, $r] = req('PUT', 'MinhaEscala', ['jornadas' => [['dia_semana' => 0, 'hora_inicio' => '09:00', 'hora_fim' => '12:00']]], $marcos);
+ok($s === 422 && str_contains($r['message'] ?? '', 'não abre domingo'), 'jornada em dia que o estabelecimento não abre é recusada', $r);
+[$s, $r] = req('PUT', 'MinhaEscala', ['jornadas' => [['dia_semana' => 1, 'hora_inicio' => '08:00', 'hora_fim' => '12:00']]], $marcos);
+ok($s === 422 && str_contains($r['message'] ?? '', '09:00–19:00'), 'jornada antes da abertura é recusada', $r);
+[$s, $r] = req('PUT', "Escala/{$marcosId}", ['jornadas' => [['dia_semana' => 2, 'hora_inicio' => '15:00', 'hora_fim' => '20:00']]], $admin);
+ok($s === 422, 'administrador também não define jornada depois do fechamento', $r);
+[$s, $r] = req('PUT', 'MeuEstabelecimento', ['dias_funcionamento' => [1, 2, 3, 4, 5], 'abertura' => '10:00', 'fechamento' => '18:00'], $admin);
+ok($s === 200 && $r['jornadas_ajustadas'] === 2, 'reduzir o funcionamento ajusta as jornadas da equipe', $r['jornadas_ajustadas'] ?? $r);
+[$s, $r] = req('GET', 'MinhaEscala', null, $marcos);
+ok($s === 200 && count($r) === 5 && $r[0]['hora_inicio'] === '10:00' && $r[0]['hora_fim'] === '18:00', 'jornada cortada para 10:00–18:00 e sábado removido', $r);
+req('PUT', 'MeuEstabelecimento', ['dias_funcionamento' => [1, 2, 3, 4, 5, 6], 'abertura' => '09:00', 'fechamento' => '19:00'], $admin);
+req('PUT', "Escala/{$adminId}", ['jornadas' => $semanaPadrao], $admin);
+req('PUT', "Escala/{$marcosId}", ['jornadas' => $semanaPadrao], $admin);
 
 secao('Área do profissional e observações (RF12, LGPD)');
 [$s, $r] = req('GET', "Atendimentos?data={$dia}", null, $marcos);
@@ -334,7 +349,7 @@ ok($s === 403, 'cliente não altera foto de estabelecimento');
 [$s, $r] = upload('MeuEstabelecimento/Foto', "{$tmp}/foto.jpg", 'image/jpeg', $admin);
 ok($s === 200 && str_starts_with($r['foto'] ?? '', '/uploads/estabelecimentos/'), 'administrador envia foto do estabelecimento', $r);
 $fotoEstab = $r['foto'] ?? '';
-[$s, $r] = req('GET', 'Estabelecimentos?busca=dom%20vitor', null, $bruno);
+[$s, $r] = req('GET', "Estabelecimentos?busca=dom%20vitor%20{$sufixo}", null, $bruno);
 ok($s === 200 && ($r[0]['foto'] ?? null) === $fotoEstab, 'foto do estabelecimento aparece na busca do cliente', $r[0] ?? $r);
 [$s, $r] = req('GET', "Estabelecimentos/{$estabId}", null, $bruno);
 $fotosEquipe = array_column($r['profissionais'] ?? [], 'foto', 'id');

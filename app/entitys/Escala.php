@@ -24,6 +24,36 @@ class Escala extends execultarQuery
         return array_map([self::class, 'formatar'], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    public function ajustarAoFuncionamento($estabelecimentoId, string $abertura, string $fechamento, array $dias): array
+    {
+        return $this->transacao(function (PDO $pdo) use ($estabelecimentoId, $abertura, $fechamento, $dias) {
+            $daEquipe = 'prestador_id IN (SELECT usuario_id FROM prestador WHERE estabelecimento_id = :estab)';
+            $foraDoDia = $dias ? 'dia_semana <> ALL(:dias::smallint[])' : 'TRUE';
+            $bind = ['estab' => (int) $estabelecimentoId, 'abertura' => $abertura, 'fechamento' => $fechamento];
+            if ($dias) {
+                $bind['dias'] = '{' . implode(',', array_map('intval', $dias)) . '}';
+            }
+            $stmt = $pdo->prepare(
+                "SELECT DISTINCT prestador_id FROM escala
+                  WHERE {$daEquipe} AND ({$foraDoDia} OR hora_inicio < :abertura OR hora_fim > :fechamento)"
+            );
+            $stmt->execute($bind);
+            $afetados = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            if (!$afetados) {
+                return [];
+            }
+            $pdo->prepare(
+                "DELETE FROM escala WHERE {$daEquipe} AND ({$foraDoDia} OR hora_fim <= :abertura OR hora_inicio >= :fechamento)"
+            )->execute($bind);
+            unset($bind['dias']);
+            $pdo->prepare(
+                "UPDATE escala SET hora_inicio = GREATEST(hora_inicio, :abertura::time), hora_fim = LEAST(hora_fim, :fechamento::time)
+                  WHERE {$daEquipe} AND (hora_inicio < :abertura OR hora_fim > :fechamento)"
+            )->execute($bind);
+            return $afetados;
+        });
+    }
+
     public function substituirEscala($prestadorId, array $jornadas)
     {
         $this->transacao(function (PDO $pdo) use ($prestadorId, $jornadas) {

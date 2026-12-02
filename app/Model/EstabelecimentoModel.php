@@ -5,6 +5,7 @@ namespace Projeto\Model;
 use core\http\HttpException;
 use core\TratamentoImagem;
 use core\Validacao;
+use Projeto\entitys\Escala;
 use Projeto\entitys\Estabelecimento;
 use Projeto\entitys\LogAcesso;
 use Projeto\entitys\Profissional;
@@ -55,6 +56,16 @@ class EstabelecimentoModel extends Estabelecimento
     {
         $campos = self::validar((array) $params, $this->meuEstabelecimento());
         $estabelecimento = $this->modfyEstabelecimento(Jwt::estabelecimentoId(), $campos);
+        $ajustados = [];
+        if (array_intersect_key($campos, array_flip(['abertura', 'fechamento', 'dias_funcionamento']))) {
+            $ajustados = (new Escala())->ajustarAoFuncionamento(
+                $estabelecimento['id'], $estabelecimento['abertura'], $estabelecimento['fechamento'], $estabelecimento['dias_funcionamento']
+            );
+            if ($ajustados) {
+                (new LogAcesso())->registrar(Jwt::id(), 'escala_alterada', count($ajustados) . ' jornada(s) ajustada(s) ao novo horário de funcionamento', Jwt::estabelecimentoId());
+            }
+        }
+        $estabelecimento['jornadas_ajustadas'] = count($ajustados);
         (new LogAcesso())->registrar(Jwt::id(), 'configuracao_alterada', 'Alterou as configurações do estabelecimento', Jwt::estabelecimentoId());
         return $estabelecimento;
     }

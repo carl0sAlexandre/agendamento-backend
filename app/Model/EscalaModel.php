@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Projeto\entitys\Agendamento;
 use Projeto\entitys\Bloqueio;
 use Projeto\entitys\Escala;
+use Projeto\entitys\Estabelecimento;
 use Projeto\entitys\LogAcesso;
 use Projeto\entitys\Profissional;
 use Projeto\middleware\Jwt;
@@ -49,7 +50,9 @@ class EscalaModel extends Escala
         }
 
         $conflitos = $this->conflitos($dias, $escalas, $bloqueios);
+        $estabelecimento = (new Estabelecimento())->BuscarEstabelecimento(Jwt::estabelecimentoId());
         return [
+            'funcionamento' => array_intersect_key($estabelecimento, array_flip(['abertura', 'fechamento', 'dias_funcionamento', 'funcionamento'])),
             'semana_inicio' => $dias[0],
             'semana_fim' => $dias[6],
             'dias' => $dias,
@@ -82,11 +85,14 @@ class EscalaModel extends Escala
         return $escala;
     }
 
+    private const NOMES_DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
     private function validarJornadas($params): array
     {
         if (!isset($params['jornadas']) || !is_array($params['jornadas'])) {
             throw HttpException::invalido('Envie a lista de jornadas (dia_semana, hora_inicio, hora_fim)');
         }
+        $estabelecimento = (new Estabelecimento())->BuscarEstabelecimento(Jwt::estabelecimentoId());
         $jornadas = [];
         foreach ($params['jornadas'] as $j) {
             Validacao::obrigatorios($j, ['hora_inicio' => 'Início', 'hora_fim' => 'Fim']);
@@ -97,6 +103,13 @@ class EscalaModel extends Escala
             ];
             if ($jornada['hora_fim'] <= $jornada['hora_inicio']) {
                 throw HttpException::invalido('O fim da jornada precisa ser depois do início');
+            }
+            $dia = self::NOMES_DIAS[$jornada['dia_semana']];
+            if (!in_array($jornada['dia_semana'], $estabelecimento['dias_funcionamento'], true)) {
+                throw HttpException::invalido("O estabelecimento não abre {$dia}. Funcionamento: {$estabelecimento['funcionamento']}");
+            }
+            if ($jornada['hora_inicio'] < $estabelecimento['abertura'] || $jornada['hora_fim'] > $estabelecimento['fechamento']) {
+                throw HttpException::invalido("A jornada de {$dia} precisa ficar dentro do horário de funcionamento ({$estabelecimento['abertura']}–{$estabelecimento['fechamento']})");
             }
             foreach ($jornadas as $outra) {
                 if ($outra['dia_semana'] === $jornada['dia_semana'] && $jornada['hora_inicio'] < $outra['hora_fim'] && $outra['hora_inicio'] < $jornada['hora_fim']) {

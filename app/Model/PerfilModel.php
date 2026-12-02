@@ -24,7 +24,7 @@ class PerfilModel extends Usuario
         $perfil['estabelecimento'] = null;
         if (Jwt::estabelecimentoId()) {
             $estabelecimento = (new Estabelecimento())->BuscarEstabelecimento(Jwt::estabelecimentoId());
-            $perfil['estabelecimento'] = ['id' => $estabelecimento['id'], 'nome' => $estabelecimento['nome']];
+            $perfil['estabelecimento'] = array_intersect_key($estabelecimento, array_flip(['id', 'nome', 'abertura', 'fechamento', 'dias_funcionamento', 'funcionamento']));
         }
         if (Jwt::$usuario['atende']) {
             $profissional = (new Profissional())->BuscarProfissional(Jwt::estabelecimentoId(), Jwt::id());
