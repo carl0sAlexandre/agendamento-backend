@@ -75,6 +75,7 @@ class LoginModel extends Usuario
                 'tipo' => $contexto['tipo'],
                 'estabelecimento_id' => $contexto['estabelecimento_id'] !== null ? (int) $contexto['estabelecimento_id'] : null,
                 'permissoes' => $contexto['permissoes'],
+                'atende' => (bool) $contexto['atende'],
             ],
         ];
     }

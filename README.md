@@ -45,7 +45,7 @@ Cada rota declara quem pode acessá-la:
 |---|---|
 | `cliente` | busca, disponibilidade, os próprios agendamentos e as notificações |
 | `prestador` | a própria agenda, bloqueios e escala. Cada ação exige uma permissão definida pelo administrador |
-| `administrador` | tudo do próprio estabelecimento |
+| `administrador` | tudo do próprio estabelecimento. Se também atende clientes (`atende: true` no login e em `/Me`), usa a própria jornada e os próprios bloqueios como um profissional |
 
 Permissões do profissional (`PUT /Permissoes`):
 
@@ -128,6 +128,8 @@ Sem `prestador_id`, ou com `prestador_id=sem-preferencia`, a busca considera tod
 | GET/POST | `/Bloqueios` — `tipo: dia\|intervalo, data_inicio, data_fim, hora_inicio?, hora_fim?, motivo?` | `bloquear` |
 | DELETE | `/Bloqueios/{id}` | `bloquear` |
 | GET/PUT | `/MinhaEscala` — `jornadas: [{dia_semana, hora_inicio, hora_fim}]` | — |
+
+`/Bloqueios` e `/MinhaEscala` também valem para o administrador que atende clientes; ele só vê e altera os próprios registros.
 
 ### Administrador
 | Método | Rota | Descrição |

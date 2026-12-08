@@ -21,6 +21,7 @@ class PerfilModel extends Usuario
         $perfil = $this->BuscarUsuario(Jwt::id());
         $perfil['id'] = (int) $perfil['id'];
         $perfil['permissoes'] = Jwt::$usuario['permissoes'];
+        $perfil['atende'] = (bool) Jwt::$usuario['atende'];
         $perfil['estabelecimento'] = null;
         if (Jwt::estabelecimentoId()) {
             $estabelecimento = (new Estabelecimento())->BuscarEstabelecimento(Jwt::estabelecimentoId());

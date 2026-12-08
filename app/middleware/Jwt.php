@@ -62,7 +62,8 @@ class Jwt
             return true;
         }
         $aceitos = $perfis === true ? ['administrador'] : (array) $perfis;
-        if (!in_array($contexto['tipo'], $aceitos, true)) {
+        $atendeNoEstabelecimento = in_array('atende', $aceitos, true) && $contexto['atende'];
+        if (!in_array($contexto['tipo'], $aceitos, true) && !$atendeNoEstabelecimento) {
             return 'forbidden';
         }
         if ($contexto['tipo'] !== 'cliente' && !$contexto['estabelecimento_id']) {

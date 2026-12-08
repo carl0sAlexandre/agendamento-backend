@@ -27,6 +27,7 @@ class Routes extends ConfigRouter
    private const PROFISSIONAL = ['prestador'];
    private const ADMIN = true;
    private const EQUIPE = ['prestador', 'administrador'];
+   private const QUEM_ATENDE = ['prestador', 'atende'];
 
    public function __construct()
    {
@@ -66,11 +67,11 @@ class Routes extends ConfigRouter
       $this->addNewRoute("Atendimentos/{id}/Observacoes","PUT",AtendimentoController::class,'observacoes',Jwt::class,self::PROFISSIONAL,'agenda');
       $this->addNewRoute("ResumoAtendimentos","GET",AtendimentoController::class,'resumo',Jwt::class,self::PROFISSIONAL,'agenda');
       $this->addNewRoute("HistoricoClientes","GET",AtendimentoController::class,'clientes',Jwt::class,self::PROFISSIONAL,'agenda');
-      $this->addNewRoute("Bloqueios","GET",BloqueioController::class,'index',Jwt::class,self::PROFISSIONAL,'bloquear');
-      $this->addNewRoute("Bloqueios","POST",BloqueioController::class,'store',Jwt::class,self::PROFISSIONAL,'bloquear');
-      $this->addNewRoute("Bloqueios/{id}","DELETE",BloqueioController::class,'destroy',Jwt::class,self::PROFISSIONAL,'bloquear');
-      $this->addNewRoute("MinhaEscala","GET",EscalaController::class,'minha',Jwt::class,self::PROFISSIONAL);
-      $this->addNewRoute("MinhaEscala","PUT",EscalaController::class,'definirMinha',Jwt::class,self::PROFISSIONAL);
+      $this->addNewRoute("Bloqueios","GET",BloqueioController::class,'index',Jwt::class,self::QUEM_ATENDE,'bloquear');
+      $this->addNewRoute("Bloqueios","POST",BloqueioController::class,'store',Jwt::class,self::QUEM_ATENDE,'bloquear');
+      $this->addNewRoute("Bloqueios/{id}","DELETE",BloqueioController::class,'destroy',Jwt::class,self::QUEM_ATENDE,'bloquear');
+      $this->addNewRoute("MinhaEscala","GET",EscalaController::class,'minha',Jwt::class,self::QUEM_ATENDE);
+      $this->addNewRoute("MinhaEscala","PUT",EscalaController::class,'definirMinha',Jwt::class,self::QUEM_ATENDE);
 
       $this->addNewRoute("Painel","GET",RelatorioController::class,'painel',Jwt::class,self::ADMIN);
       $this->addNewRoute("Agendamentos","GET",AgendamentoController::class,'index',Jwt::class,self::ADMIN);
